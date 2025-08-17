@@ -3,9 +3,7 @@ nixPkgs = ["nodejs"]
 
 [phases.install]
 cmds = [
-    "cd ../..",
-    "npm ci --workspaces --include-workspace-root",
-    "cd apps/web"
+    "cd ../.. && npm ci --workspaces --include-workspace-root"
 ]
 
 [phases.build]
