@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SpotCard } from '@/components/spots/SpotCard';
 import { spotsApi } from '@/lib/api/spots';
@@ -20,9 +19,13 @@ export function Sidebar() {
     const fetchSpots = async () => {
       try {
         const { data, error } = await spotsApi.getAllSpots();
-        if (data) setSpots(data);
-      } catch (err) {
-        console.error('Error fetching spots:', err);
+        if (error) {
+          console.error('Error fetching spots:', error);
+        } else if (data) {
+          setSpots(data);
+        }
+      } catch (_err) {
+        console.error('Error fetching spots:', _err);
       } finally {
         setLoading(false);
       }

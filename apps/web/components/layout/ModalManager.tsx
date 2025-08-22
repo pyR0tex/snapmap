@@ -26,28 +26,28 @@ export function ModalManager({ searchParams }: ModalManagerProps) {
   return (
     <>
       {/* Authentication Modals */}
-      <LoginModal isOpen={!!searchParams.login} onClose={closeModal} />
+      <LoginModal isOpen={Boolean(searchParams.login)} onClose={closeModal} />
 
-      <SignupModal isOpen={!!searchParams.signup} onClose={closeModal} />
+      <SignupModal isOpen={Boolean(searchParams.signup)} onClose={closeModal} />
 
       {/* Spot Modals */}
       <SpotDetailsModal
-        isOpen={!!searchParams.spot}
+        isOpen={Boolean(searchParams.spot)}
         spotId={searchParams.spot || null}
         onClose={closeModal}
       />
 
-      <CreateSpotModal isOpen={!!searchParams.create} onClose={closeModal} />
+      <CreateSpotModal isOpen={Boolean(searchParams.create)} onClose={closeModal} />
 
       {/* Photo Modals */}
       <PhotoUploadModal
-        isOpen={!!searchParams.upload}
+        isOpen={Boolean(searchParams.upload)}
         onClose={closeModal}
         spotId={searchParams.spotId}
       />
 
       <PhotoViewerModal
-        isOpen={!!searchParams.photo}
+        isOpen={Boolean(searchParams.photo)}
         photoId={searchParams.photo || null}
         onClose={closeModal}
       />

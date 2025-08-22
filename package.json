@@ -11,7 +11,7 @@
   },
   "lint-staged": {
     "apps/web/**/*.{ts,tsx,js,jsx}": [
-      "cd apps/web && npx eslint --fix",
+      "cd apps/web && npx eslint --fix --max-warnings 0",
       "prettier --write"
     ],
     "**/*.{json,css,md}": [
