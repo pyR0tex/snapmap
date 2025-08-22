@@ -10,9 +10,12 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "**/*.{ts,tsx,js,jsx,json,css,md}": [
-      "prettier --write",
-      "git add"
+    "apps/web/**/*.{ts,tsx,js,jsx}": [
+      "cd apps/web && npx eslint --fix",
+      "prettier --write"
+    ],
+    "**/*.{json,css,md}": [
+      "prettier --write"
     ]
   },
   "devDependencies": {
