@@ -4,7 +4,7 @@ import React from 'react';
 const AddToCart = () => {
   return (
     <div>
-      <button onClick={() => console.log('Added to cart')}>Add to Cart</button>
+      <button onClick={() => alert('Added to cart')}>Add to Cart</button>
     </div>
   );
 };
