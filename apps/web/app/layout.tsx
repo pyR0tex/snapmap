@@ -15,7 +15,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
+      <body className="h-screen overflow-hidden bg-black text-white">
         <HeroUIProvider>{children}</HeroUIProvider>
       </body>
     </html>
