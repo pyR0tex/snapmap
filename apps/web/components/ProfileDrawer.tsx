@@ -23,18 +23,19 @@ export function ProfileDrawer({ isOpen, onClose }: ProfileDrawerProps) {
         {/* Header */}
         <div className="flex justify-center items-center p-6 border-b border-divider relative">
           <h2 className="text-2xl font-bold">Profile</h2>
+          {/* Close button */}
           <Button
             isIconOnly
             variant="light"
             className="text-default-500 hover:text-foreground absolute right-6"
-            onClick={onClose}
+            onPress={onClose}
           >
             <X className="w-5 h-5" />
           </Button>
         </div>
 
         {/* Content */}
-        <div className="p-6">{/* Profile content will be added by your team */}</div>
+        <div className="p-6">{/* Profile content */}</div>
       </div>
     </div>
   );
