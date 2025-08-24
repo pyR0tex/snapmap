@@ -1,5 +1,3 @@
-'use client';
-
 import type { ReactNode } from 'react';
 import { HeroUIProvider } from '@heroui/system';
 import { AuthProvider } from '../../hooks/useAuth';
@@ -9,7 +7,7 @@ interface ProvidersProps {
   children: ReactNode;
 }
 
-export function Providers({ children }: ProvidersProps) {
+export const Providers = ({ children }: ProvidersProps) => {
   return (
     <HeroUIProvider>
       <AuthProvider>
@@ -17,4 +15,4 @@ export function Providers({ children }: ProvidersProps) {
       </AuthProvider>
     </HeroUIProvider>
   );
-}
+};

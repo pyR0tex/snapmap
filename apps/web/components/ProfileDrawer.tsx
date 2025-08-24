@@ -1,5 +1,3 @@
-'use client';
-
 import { Button } from '@heroui/button';
 import { X } from 'lucide-react';
 
@@ -8,7 +6,7 @@ interface ProfileDrawerProps {
   onClose: () => void;
 }
 
-export function ProfileDrawer({ isOpen, onClose }: ProfileDrawerProps) {
+export const ProfileDrawer = ({ isOpen, onClose }: ProfileDrawerProps) => {
   return (
     <div
       className={`fixed top-0 right-0 h-full w-3/4 z-50 transform transition-transform duration-500 ease-in-out ${
@@ -39,4 +37,4 @@ export function ProfileDrawer({ isOpen, onClose }: ProfileDrawerProps) {
       </div>
     </div>
   );
-}
+};

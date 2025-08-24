@@ -1,9 +1,7 @@
-'use client';
-
 import { MapView } from './MapView';
 import { PointsOfInterestSidebar } from './layout/Sidebar';
 
-export function HomePage() {
+export const HomePage = () => {
   return (
     <div className="h-screen flex flex-col">
       {/* Main content area */}
@@ -18,4 +16,4 @@ export function HomePage() {
       </div>
     </div>
   );
-}
+};

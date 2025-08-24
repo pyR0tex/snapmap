@@ -3,7 +3,7 @@
 
 import { useSpots } from '../hooks/useSpots';
 
-export function TestComponent() {
+export const TestComponent = () => {
   const { spots, loading, error, refetch } = useSpots();
 
   if (loading) return <div className="p-4">Loading spots...</div>;
@@ -28,4 +28,4 @@ export function TestComponent() {
       </div>
     </div>
   );
-}
+};

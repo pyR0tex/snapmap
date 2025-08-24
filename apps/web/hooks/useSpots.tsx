@@ -18,7 +18,7 @@ interface SpotsProviderProps {
   children: ReactNode;
 }
 
-export function SpotsProvider({ children }: SpotsProviderProps) {
+export const SpotsProvider = ({ children }: SpotsProviderProps) => {
   const [spots, setSpots] = useState<PhotoSpot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,12 +48,12 @@ export function SpotsProvider({ children }: SpotsProviderProps) {
   };
 
   return <SpotsContext.Provider value={contextValue}>{children}</SpotsContext.Provider>;
-}
+};
 
-export function useSpots() {
+export const useSpots = () => {
   const context = useContext(SpotsContext);
   if (context === undefined) {
     throw new Error('useSpots must be used within a SpotsProvider');
   }
   return context;
-}
+};

@@ -1,5 +1,7 @@
 import { HomePage } from '../components/HomePage';
 
-export default function App() {
+const App = () => {
   return <HomePage />;
-}
+};
+
+export default App;

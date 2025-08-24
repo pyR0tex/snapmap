@@ -1,5 +1,3 @@
-'use client';
-
 import { Button } from '@heroui/button';
 import { Input } from '@heroui/input';
 import { Search, User } from 'lucide-react';
@@ -8,7 +6,7 @@ interface SidebarHeaderProps {
   onProfileClick: () => void;
 }
 
-export function SidebarHeader({ onProfileClick }: SidebarHeaderProps) {
+export const SidebarHeader = ({ onProfileClick }: SidebarHeaderProps) => {
   return (
     <div className="p-4 border-b border-divider">
       <div className="flex justify-between items-center mb-4">
@@ -35,4 +33,4 @@ export function SidebarHeader({ onProfileClick }: SidebarHeaderProps) {
       />
     </div>
   );
-}
+};

@@ -5,7 +5,7 @@ import { SidebarHeader } from './SidebarHeader';
 import { ProfileDrawer } from '../ProfileDrawer';
 import { TestComponent } from '../TestComponent';
 
-export function PointsOfInterestSidebar() {
+export const PointsOfInterestSidebar = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   return (
@@ -30,4 +30,4 @@ export function PointsOfInterestSidebar() {
       {<ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />}
     </>
   );
-}
+};

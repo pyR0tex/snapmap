@@ -8,11 +8,11 @@ export const metadata: Metadata = {
   description: 'Find and share the most beautiful photography locations',
 };
 
-export default function RootLayout({
+const RootLayout = ({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>) {
+}>) => {
   return (
     <html lang="en" className="dark">
       <body className="h-screen overflow-hidden bg-background text-foreground">
@@ -20,4 +20,6 @@ export default function RootLayout({
       </body>
     </html>
   );
-}
+};
+
+export default RootLayout;
