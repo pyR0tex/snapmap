@@ -1,4 +1,4 @@
-// Hook for managing restaurants with PostGIS geography support
+// this is a test component to test supabase connection and should be deleted later
 'use client';
 
 import type { ReactNode } from 'react';

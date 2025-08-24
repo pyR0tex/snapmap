@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Providers } from '../components/providers/Providers';
-import './global.css';
+import './globals.css';
 import React from 'react';
 
 export const metadata: Metadata = {
-  title: 'SnapMap',
+  title: 'Snapmap',
   description: 'Find and share the most beautiful photography locations',
 };
 

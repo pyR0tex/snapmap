@@ -1,5 +1,5 @@
 import { MapView } from './map/MapView';
-import { PointsOfInterestSidebar } from './layout/Sidebar';
+import { Sidebar } from './layout/Sidebar';
 
 export const HomePage = () => {
   return (
@@ -12,7 +12,7 @@ export const HomePage = () => {
         </div>
 
         {/* Right sidebar */}
-        <PointsOfInterestSidebar />
+        <Sidebar />
       </div>
     </div>
   );

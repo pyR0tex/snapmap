@@ -5,7 +5,7 @@ import { SidebarHeader } from './SidebarHeader';
 import { TestComponent } from '../TestComponent';
 import { ProfileDrawer } from '../profile/ProfileDrawer';
 
-export const PointsOfInterestSidebar = () => {
+export const Sidebar = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   return (
