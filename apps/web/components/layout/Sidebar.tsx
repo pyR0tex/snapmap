@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { SidebarHeader } from './SidebarHeader';
 import { ProfileDrawer } from '../ProfileDrawer';
+import { TestComponent } from '../TestComponent';
 
 export function PointsOfInterestSidebar() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -18,8 +19,11 @@ export function PointsOfInterestSidebar() {
           <h2 className="text-lg font-semibold">Points of Interest</h2>
         </div>
 
-        {/* Empty Points List */}
-        <div className="flex-1 overflow-y-auto">{/* pois */}</div>
+        {/* Points List Content */}
+        <div className="flex-1 overflow-y-auto">
+          {/* Testing supabase connection */}
+          <TestComponent />
+        </div>
       </div>
 
       {/* Profile Drawer */}

@@ -18,7 +18,7 @@ export function SidebarHeader({ onProfileClick }: SidebarHeaderProps) {
           variant="solid"
           color="primary"
           className="rounded-full"
-          onClick={onProfileClick}
+          onPress={onProfileClick}
         >
           <User className="w-5 h-5" />
         </Button>
