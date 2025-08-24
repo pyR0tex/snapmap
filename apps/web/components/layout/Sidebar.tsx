@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { SidebarHeader } from './SidebarHeader';
-import { ProfileDrawer } from '../ProfileDrawer';
 import { TestComponent } from '../TestComponent';
+import { ProfileDrawer } from '../profile/ProfileDrawer';
 
 export const PointsOfInterestSidebar = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);

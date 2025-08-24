@@ -1,4 +1,4 @@
-import { MapView } from './MapView';
+import { MapView } from './map/MapView';
 import { PointsOfInterestSidebar } from './layout/Sidebar';
 
 export const HomePage = () => {

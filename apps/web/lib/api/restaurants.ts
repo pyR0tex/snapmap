@@ -2,10 +2,10 @@
 import { supabase } from '../supabase';
 import type { Tables } from '../../types/database.types';
 
-export type PhotoSpot = Tables<'example_restaurants'>;
+export type Restaurant = Tables<'example_restaurants'>;
 
-// Get all photo spots
-export async function getPhotoSpots(): Promise<PhotoSpot[]> {
+// Get all restaurants
+export async function getRestaurants(): Promise<Restaurant[]> {
   const { data, error } = await supabase.from('example_restaurants').select();
 
   if (error) {
