@@ -1,23 +1,7 @@
 // ***this part is not reviewed yet -- to modify later with sign in sign out piece
 import { supabase } from '../supabase';
-import type { User } from '@supabase/supabase-js';
-
-export interface AuthResponse {
-  user: User | null;
-  error: string | null;
-}
-
-export interface SignUpData {
-  email: string;
-  password: string;
-  firstName?: string;
-  lastName?: string;
-}
-
-export interface SignInData {
-  email: string;
-  password: string;
-}
+import { uploadProfilePhoto } from './photos';
+import type { UserWithProfile, AuthResponse, SignUpData, SignInData } from '../../types';
 
 // Sign up with email and password
 export async function signUp(data: SignUpData): Promise<AuthResponse> {
@@ -27,8 +11,8 @@ export async function signUp(data: SignUpData): Promise<AuthResponse> {
       password: data.password,
       options: {
         data: {
-          first_name: data.firstName,
-          last_name: data.lastName,
+          name: data.name,
+          description: data.description,
         },
       },
     });
@@ -37,7 +21,36 @@ export async function signUp(data: SignUpData): Promise<AuthResponse> {
       return { user: null, error: error.message };
     }
 
-    return { user: authData.user, error: null };
+    // create user record in our users table
+    if (authData.user) {
+      let profilePictureUrl: string | null = null;
+
+      // Upload profile photo if provided
+      if (data.profilePhoto) {
+        const uploadResult = await uploadProfilePhoto(data.profilePhoto, authData.user.id);
+        if (uploadResult.error) {
+          return { user: null, error: `Profile photo upload failed: ${uploadResult.error}` };
+        }
+        profilePictureUrl = uploadResult.url;
+      }
+
+      // Create user record
+      const { error: userError } = await supabase.from('users').insert({
+        id: authData.user.id, // ✅ Use auth user ID
+        name: data.name,
+        profile_description: data.description,
+        email: data.email,
+        profile_picture: profilePictureUrl,
+      });
+
+      if (userError) {
+        return { user: null, error: userError.message };
+      }
+    }
+
+    // Get the complete user with profile data
+    const userWithProfile = await getCurrentUser();
+    return { user: userWithProfile, error: null };
   } catch (error) {
     return { user: null, error: 'An unexpected error occurred' };
   }
@@ -55,7 +68,26 @@ export async function signIn(data: SignInData): Promise<AuthResponse> {
       return { user: null, error: error.message };
     }
 
-    return { user: authData.user, error: null };
+    // Check if user exists in users table and get full user data
+    if (authData.user) {
+      const { data: profile, error: profileError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', authData.user.id)
+        .single();
+
+      if (profileError || !profile) {
+        // Sign out the user since they don't have a profile
+        await supabase.auth.signOut();
+        return { user: null, error: 'User profile not found. Please contact support.' };
+      }
+
+      // Combine Supabase user with user data
+      const userWithProfile: UserWithProfile = { ...authData.user, profile };
+      return { user: userWithProfile, error: null };
+    }
+
+    return { user: null, error: 'Authentication failed' };
   } catch (error) {
     return { user: null, error: 'An unexpected error occurred' };
   }
@@ -71,13 +103,31 @@ export async function signOut(): Promise<{ error: string | null }> {
   }
 }
 
-// Get current user
-export async function getCurrentUser(): Promise<User | null> {
+// Get current user with user profile data
+export async function getCurrentUser(): Promise<UserWithProfile | null> {
   try {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    return user;
+
+    if (!user) {
+      return null;
+    }
+
+    // Get user profile data from users table
+    const { data: profile, error: profileError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError || !profile) {
+      console.error('Error getting user profile:', profileError);
+      return null;
+    }
+
+    // Combine Supabase user with profile data
+    return { ...user, profile };
   } catch (error) {
     console.error('Error getting current user:', error);
     return null;

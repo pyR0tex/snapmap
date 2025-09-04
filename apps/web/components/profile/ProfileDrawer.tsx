@@ -1,5 +1,7 @@
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@heroui/button';
-import { X } from 'lucide-react';
+import ProfilePage from './ProfilePage';
+import AuthForms from '../auth/AuthForms';
 
 interface ProfileDrawerProps {
   isOpen: boolean;
@@ -7,6 +9,8 @@ interface ProfileDrawerProps {
 }
 
 export const ProfileDrawer = ({ isOpen, onClose }: ProfileDrawerProps) => {
+  const { user, signOut } = useAuth();
+
   return (
     <div
       className={`fixed top-0 right-0 h-full w-3/4 z-50 transform transition-transform duration-500 ease-in-out ${
@@ -14,26 +18,22 @@ export const ProfileDrawer = ({ isOpen, onClose }: ProfileDrawerProps) => {
       }`}
     >
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-background/50" onClick={onClose} />
+      <div className="inset-0 bg-background/50" onClick={onClose} />
 
       {/* Drawer Content */}
-      <div className="relative bg-background text-foreground h-full w-full">
-        {/* Header */}
-        <div className="flex justify-center items-center p-6 border-b border-divider relative">
-          <h2 className="text-2xl font-bold">Profile</h2>
-          {/* Close button */}
-          <Button
-            isIconOnly
-            variant="light"
-            className="text-default-500 hover:text-foreground absolute right-6"
-            onPress={onClose}
-          >
-            <X className="w-5 h-5" />
-          </Button>
-        </div>
-
+      <div className="bg-background text-foreground h-full w-full overflow-y-auto">
         {/* Content */}
-        <div className="p-6">{/* Profile content */}</div>
+        <div className="flex justify-between">
+          <Button onPress={onClose} className="top-4 left-4 bg-blue-500 rounded-full m-5">
+            Back
+          </Button>
+          {user && (
+            <Button onPress={signOut} className="top-4 right-4 bg-blue-500 rounded-full m-5">
+              Logout
+            </Button>
+          )}
+        </div>
+        <div className="p-6">{user ? <ProfilePage /> : <AuthForms />}</div>
       </div>
     </div>
   );
