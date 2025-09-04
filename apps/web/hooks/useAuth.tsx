@@ -3,33 +3,25 @@
 
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
-import {
-  getCurrentUser,
-  signIn,
-  type SignInData,
-  signOut,
-  signUp,
-  type SignUpData,
-} from '../lib/api/auth';
+import { getCurrentUser, signIn, signOut, signUp } from '../lib/api/auth';
+import type { UserWithProfile, SignInData, SignUpData } from '../types';
 
-interface AuthContextType {
-  user: User | null;
+type AuthContextType = {
+  user: UserWithProfile | null;
   loading: boolean;
   signIn: (data: SignInData) => Promise<{ error: string | null }>;
   signUp: (data: SignUpData) => Promise<{ error: string | null }>;
   signOut: () => Promise<{ error: string | null }>;
-}
+};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-interface AuthProviderProps {
+type AuthProviderProps = {
   children: ReactNode;
-}
+};
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserWithProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -47,25 +39,21 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     };
 
     getInitialSession();
-
-    // Listen for auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setUser(session?.user || null);
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
   }, []);
 
   const handleSignIn = async (data: SignInData) => {
     const result = await signIn(data);
+    if (result.user && !result.error) {
+      setUser(result.user);
+    }
     return { error: result.error };
   };
 
   const handleSignUp = async (data: SignUpData) => {
     const result = await signUp(data);
+    if (result.user && !result.error) {
+      setUser(result.user);
+    }
     return { error: result.error };
   };
 
