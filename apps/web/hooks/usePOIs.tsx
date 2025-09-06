@@ -5,7 +5,10 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { supabase } from '../lib/supabase';
 import type { Tables, TablesInsert } from '../types/database.types';
 
-export type POI = Tables<'point_of_interests'>;
+export type POI = Tables<'point_of_interests'> & {
+  lat?: number;
+  lng?: number;
+};
 export type POIInsert = TablesInsert<'point_of_interests'>;
 
 export interface Coordinates {
@@ -60,13 +63,11 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
       setLoading(true);
       setError(null);
 
-      let query = supabase.from('point_of_interests').select('*');
+      const { data, error } = await supabase.rpc('get_pois_with_coords', {
+        category_filter: filters?.category_id || null,
+      });
 
-      if (filters?.category_id) {
-        query = query.eq('category_id', filters.category_id);
-      }
-
-      const { data, error } = await query.order('created_at', { ascending: false });
+      console.log(data);
 
       if (error) throw error;
 
@@ -118,33 +119,17 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
 
       const { coordinates, radiusMeters, category_id } = filters;
 
-      // Method 1: Try using RPC function (recommended for complex PostGIS queries)
-      try {
-        const { data, error } = await supabase.rpc('nearby_pois', {
-          lat: coordinates.lat,
-          lng: coordinates.lng,
-          distance_meters: radiusMeters,
-          category_filter: category_id || null,
-        });
+      const { data, error } = await supabase.rpc('nearby_pois', {
+        lat: coordinates.lat,
+        lng: coordinates.lng,
+        distance_meters: radiusMeters,
+        category_filter: category_id || null,
+      });
 
-        if (!error) {
-          setPOIs(data || []);
-          return { data: data || [], error: null };
-        }
-        // If RPC fails, fall back to basic query
-      } catch (rpcError) {
-        console.log('RPC function not available, using basic query');
+      if (!error) {
+        setPOIs(data || []);
+        return { data: data || [], error: null };
       }
-
-      // Method 2: Fallback to basic query without distance filtering
-      let query = supabase.from('point_of_interests').select('*');
-
-      if (category_id) {
-        query = query.eq('category_id', category_id);
-      }
-
-      const { data, error } = await query.order('created_at', { ascending: false });
-
       if (error) throw error;
 
       setPOIs(data || []);

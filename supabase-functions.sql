@@ -30,3 +30,35 @@ $$;
 
 -- Grant execute permission
 grant execute on function nearby_pois to anon, authenticated;
+
+-- Create RPC function to get POIs with lat/lng extracted
+create or replace function get_pois_with_coords(category_filter integer default null)
+returns table (
+  id integer,
+  title text,
+  description text,
+  category_id integer,
+  created_at timestamp with time zone,
+  coordinates text,
+  lat float,
+  lng float
+)
+set search_path = ''
+language sql
+as $$
+  select 
+    poi.id,
+    poi.title,
+    poi.description,
+    poi.category_id,
+    poi.created_at,
+    postgis.st_astext(poi.coordinates::postgis.geometry) as coordinates,
+    postgis.st_y(poi.coordinates::postgis.geometry) as lat,
+    postgis.st_x(poi.coordinates::postgis.geometry) as lng
+  from public.point_of_interests poi
+  where (category_filter is null or poi.category_id = category_filter)
+  order by poi.created_at desc;
+$$;
+
+-- Grant execute permission
+grant execute on function get_pois_with_coords to anon, authenticated;
