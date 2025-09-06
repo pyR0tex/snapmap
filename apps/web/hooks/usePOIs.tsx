@@ -67,8 +67,6 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
         category_filter: filters?.category_id || null,
       });
 
-      console.log(data);
-
       if (error) throw error;
 
       setPOIs(data || []);
