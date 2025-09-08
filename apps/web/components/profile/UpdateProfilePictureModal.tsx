@@ -52,9 +52,6 @@ export const UpdateProfilePictureModal = ({
           console.error('Failed to update user profile:', updateResult.error);
           return;
         }
-
-        console.log('Profile picture updated successfully:', uploadResult.url);
-
         // Refresh the user context to show the new profile picture immediately
         await refetchUser();
       }
