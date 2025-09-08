@@ -8,7 +8,7 @@ const config: Config = {
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     path.join(
       path.dirname(require.resolve('@heroui/theme/package.json')),
-      'dist/**/*.{js,ts,jsx,tsx}'
+      'dist/**/*.{js,ts,jsx,tsx}',
     ),
   ],
   theme: {

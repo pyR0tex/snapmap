@@ -1,7 +1,13 @@
 // ***this part is not reviewed yet -- to modify later with sign in sign out piece
 import { supabase } from '../supabase';
 import { uploadProfilePhoto } from './photos';
-import type { UserWithProfile, AuthResponse, SignUpData, SignInData } from '../../types';
+import type {
+  UserWithProfile,
+  AuthResponse,
+  SignUpData,
+  SignInData,
+  UpdateUserData,
+} from '../../types';
 
 // Sign up with email and password
 export async function signUp(data: SignUpData): Promise<AuthResponse> {
@@ -131,6 +137,20 @@ export async function getCurrentUser(): Promise<UserWithProfile | null> {
   } catch (error) {
     console.error('Error getting current user:', error);
     return null;
+  }
+}
+
+// Update user profile
+export async function updateUserProfile(
+  userId: string,
+  updates: UpdateUserData,
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.from('users').update(updates).eq('id', userId);
+
+    return { error: error?.message || null };
+  } catch (error) {
+    return { error: 'An unexpected error occurred' };
   }
 }
 
