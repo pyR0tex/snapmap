@@ -16,7 +16,7 @@ export interface Coordinates {
   lng: number;
 }
 
-export interface DistanceFilters {
+export interface Filters {
   coordinates: Coordinates;
   radiusMeters: number;
   category_id?: number;
@@ -43,7 +43,7 @@ interface POIsContextType {
   ) => Promise<{ data: POI | null; error: string | null }>;
   deletePOI: (id: number) => Promise<{ error: string | null }>;
   getPOIs: (filters?: { category_id?: number }) => Promise<void>;
-  getPOIsByDistance: (filters: DistanceFilters) => Promise<{ data: POI[]; error: string | null }>;
+  getPOIsByDistance: (filters: Filters) => Promise<{ data: POI[]; error: string | null }>;
   refetch: () => Promise<void>;
 }
 
@@ -110,7 +110,7 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
     }
   }, []);
 
-  const getPOIsByDistance = useCallback(async (filters: DistanceFilters) => {
+  const getPOIsByDistance = useCallback(async (filters: Filters) => {
     try {
       setLoading(true);
       setError(null);
