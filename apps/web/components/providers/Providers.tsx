@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { HeroUIProvider } from '@heroui/system';
 import { AuthProvider } from '../../hooks/useAuth';
 import { RestaurantsProvider } from '@/hooks/useRestaurants';
+import { POIsProvider } from '@/hooks/usePOIs';
 import { PostsProvider } from '@/hooks/usePosts';
 
 interface ProvidersProps {
@@ -13,7 +14,9 @@ export const Providers = ({ children }: ProvidersProps) => {
     <HeroUIProvider>
       <AuthProvider>
         <RestaurantsProvider>
-          <PostsProvider>{children}</PostsProvider>
+          <POIsProvider>
+            <PostsProvider>{children}</PostsProvider>
+          </POIsProvider>
         </RestaurantsProvider>
       </AuthProvider>
     </HeroUIProvider>

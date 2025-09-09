@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { SidebarHeader } from './SidebarHeader';
 import { TestComponent } from '../TestComponent';
 import { ProfileDrawer } from '../profile/ProfileDrawer';
+import { TestPOIs } from '../TestPOIs';
 
 export const Sidebar = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -24,6 +25,8 @@ export const Sidebar = () => {
           {/* Testing supabase connection */}
           <TestComponent />
         </div>
+        {/* POI Testing Component TODO: REMOVE AFTER TESTING */}
+        <TestPOIs />
       </div>
 
       {/* Profile Drawer */}
