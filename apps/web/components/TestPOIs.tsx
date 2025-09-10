@@ -3,8 +3,17 @@
 import { usePOIs, type POIInsertWithCoords, type POIUpdateWithCoords } from '../hooks/usePOIs';
 
 export const TestPOIs = () => {
-  const { pois, loading, error, createPOI, updatePOI, deletePOI, getPOIsByDistance, refetch } =
-    usePOIs();
+  const {
+    pois,
+    loading,
+    error,
+    createPOI,
+    updatePOI,
+    deletePOI,
+    getPOIsByDistance,
+    searchPOIsByTitle,
+    refetch,
+  } = usePOIs();
 
   const testCreate = async () => {
     const poiData: POIInsertWithCoords = {
@@ -78,6 +87,19 @@ export const TestPOIs = () => {
     }
   };
 
+  const testSearch = async () => {
+    const searchTerm = prompt('Enter search term for POI title:');
+    if (!searchTerm) return;
+
+    const result = await searchPOIsByTitle(searchTerm);
+
+    if (result.error) {
+      alert(`Error searching POIs: ${result.error}`);
+    } else {
+      alert(`Found ${result.data.length} POIs matching "${searchTerm}"`);
+    }
+  };
+
   if (loading) return <div className="p-4">Loading POIs...</div>;
 
   return (
@@ -101,6 +123,12 @@ export const TestPOIs = () => {
           Create POI
         </button>
         <button
+          onClick={testSearch}
+          className="px-2 py-2 text-xs bg-blue-500 text-white rounded hover:bg-blue-600"
+        >
+          Search by Title
+        </button>
+        <button
           onClick={testDistance}
           className="px-2 py-2 text-xs bg-purple-500 text-white rounded hover:bg-purple-600"
         >
@@ -108,7 +136,7 @@ export const TestPOIs = () => {
         </button>
         <button
           onClick={testDistanceWithCategory}
-          className="px-2 py-2 text-xs bg-orange-500 text-white rounded hover:bg-orange-600 col-span-2"
+          className="px-2 py-2 text-xs bg-orange-500 text-white rounded hover:bg-orange-600"
         >
           Find Category (2km) lat: 40.7128, lng: -74.006
         </button>

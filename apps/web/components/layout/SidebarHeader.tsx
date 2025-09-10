@@ -1,12 +1,32 @@
 import { Button } from '@heroui/button';
 import { Input } from '@heroui/input';
 import { Search, User } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 interface SidebarHeaderProps {
   onProfileClick: () => void;
+  onSearch: (searchTerm: string) => void;
+  onClearSearch: (clearFn: () => void) => void;
 }
 
-export const SidebarHeader = ({ onProfileClick }: SidebarHeaderProps) => {
+export const SidebarHeader = ({ onProfileClick, onSearch, onClearSearch }: SidebarHeaderProps) => {
+  const [searchValue, setSearchValue] = useState('');
+
+  // Pass the clear function to parent on mount
+  useEffect(() => {
+    onClearSearch(() => setSearchValue(''));
+  }, [onClearSearch]);
+
+  const handleSearchChange = (value: string) => {
+    setSearchValue(value);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && searchValue.trim()) {
+      onSearch(searchValue.trim());
+    }
+  };
+
   return (
     <div className="p-4 border-b border-divider">
       <div className="flex justify-between items-center mb-4">
@@ -25,6 +45,9 @@ export const SidebarHeader = ({ onProfileClick }: SidebarHeaderProps) => {
       {/* Search Bar */}
       <Input
         placeholder="Search points of interest..."
+        value={searchValue}
+        onValueChange={handleSearchChange}
+        onKeyDown={handleKeyPress}
         startContent={<Search className="w-4 h-4 py-10 text-default-500" />}
         classNames={{
           input: 'text-foreground placeholder:text-default-500',
