@@ -1,42 +1,53 @@
 import { useAuth } from '@/hooks/useAuth';
 import { usePosts } from '@/hooks/usePosts';
+import type { PostWithPhotos } from '@/types';
 import { Button } from '@heroui/button';
 import { Card, CardBody } from '@heroui/card';
 import { Avatar } from '@heroui/avatar';
 import { Divider } from '@heroui/divider';
-import { Dropdown, DropdownTrigger, DropdownMenu, DropdownItem } from '@heroui/dropdown';
 import { useDisclosure } from '@heroui/modal';
 import { UpdateProfilePictureModal } from './UpdateProfilePictureModal';
-import React from 'react';
+import { PostUpload } from './PostUpload';
+import React, { useState } from 'react';
 
 const ProfilePage = () => {
   const { user } = useAuth();
-  const { posts, createPost, deletePost, loading } = usePosts({ userId: user?.id });
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
+  const { posts, loading, refetch } = usePosts({ userId: user?.id });
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState<Record<number, number>>({});
+  const {
+    isOpen: isProfileUploadOpen,
+    onOpen: onProfileUploadOpen,
+    onOpenChange: onProfileUploadOpenChange,
+  } = useDisclosure();
+  const {
+    isOpen: isPostUploadOpen,
+    onOpen: onPostUploadOpen,
+    onOpenChange: onPostUploadOpenChange,
+  } = useDisclosure();
 
   if (!user) return null;
 
-  // test function to mock create post - to be replaced with actual functionality later
-  const handleCreateMockPost = async () => {
-    try {
-      const mockPost = {
-        user_id: user.profile.id,
-        poi_id: 8,
-        description: `Test post created at ${new Date().toLocaleTimeString()}`,
-      };
+  const getCurrentPhotoIndex = (postId: number) => currentPhotoIndex[postId] || 0;
 
-      await createPost(mockPost);
-    } catch (error) {
-      console.error('Failed to create mock post:', error);
-    }
+  // sort photos by their index
+  const getSortedPhotos = (photos: PostWithPhotos['photos']) => {
+    return [...photos].sort((a, b) => (a.index || 0) - (b.index || 0));
   };
 
-  const handleDeletePost = async (postId: number) => {
-    try {
-      await deletePost(postId);
-    } catch (error) {
-      console.error('Failed to delete post:', error);
+  const navigatePhoto = (postId: number, direction: 'prev' | 'next', totalPhotos: number) => {
+    const current = getCurrentPhotoIndex(postId);
+    let newIndex;
+
+    if (direction === 'next') {
+      newIndex = (current + 1) % totalPhotos;
+    } else {
+      newIndex = current === 0 ? totalPhotos - 1 : current - 1;
     }
+
+    setCurrentPhotoIndex((prev) => ({
+      ...prev,
+      [postId]: newIndex,
+    }));
   };
 
   return (
@@ -56,7 +67,7 @@ const ProfilePage = () => {
                 size="sm"
                 variant="solid"
                 className="absolute bottom-0 right-0 w-8 h-8 min-w-8 bg-gray-500 text-white rounded-full"
-                onPress={onOpen}
+                onPress={onProfileUploadOpen}
               >
                 <svg
                   width="16"
@@ -110,12 +121,8 @@ const ProfilePage = () => {
               {posts.length}
             </span>
           </div>
-          <Button
-            onPress={handleCreateMockPost}
-            color="primary"
-            className="bg-blue-500 rounded-full"
-          >
-            Create Mock Post
+          <Button onPress={onPostUploadOpen} color="primary" className="bg-blue-500 rounded-full">
+            Create Post
           </Button>
         </div>
 
@@ -134,51 +141,79 @@ const ProfilePage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {posts.map((post) => (
               <Card key={post.id} className="hover:shadow-lg transition-shadow relative">
-                {/* Three-dot menu positioned as overlay */}
-                <div className="absolute top-2 right-2 z-10">
-                  <Dropdown>
-                    <DropdownTrigger>
-                      <Button isIconOnly variant="flat" className="text-white" size="sm">
-                        <div className="flex flex-col gap-0.5">
-                          <div className="w-0.5 h-0.5 bg-white rounded-full"></div>
-                          <div className="w-0.5 h-0.5 bg-white rounded-full"></div>
-                          <div className="w-0.5 h-0.5 bg-white rounded-full"></div>
-                        </div>
-                      </Button>
-                    </DropdownTrigger>
-                    <DropdownMenu>
-                      <DropdownItem
-                        key="delete"
-                        className="text-danger"
-                        color="danger"
-                        onPress={() => handleDeletePost(post.id)}
-                      >
-                        Delete Post
-                      </DropdownItem>
-                    </DropdownMenu>
-                  </Dropdown>
-                </div>
-
                 <CardBody className="p-4">
                   <div className="space-y-3">
-                    {/* Post thumbnail placeholder */}
-                    <div className="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 rounded-lg flex items-center justify-center">
-                      <div className="text-4xl">📸</div>
+                    {/* Post photo */}
+                    <div className="aspect-square rounded-lg overflow-hidden relative group">
+                      {post.photos && post.photos.length > 0 ? (
+                        <>
+                          {(() => {
+                            const sortedPhotos = getSortedPhotos(post.photos);
+                            return (
+                              <>
+                                <img
+                                  src={sortedPhotos[getCurrentPhotoIndex(post.id)]?.url || ''}
+                                  alt="Post photo"
+                                  className="w-full h-full object-cover"
+                                />
+
+                                {/* Navigation arrows - only show if more than 1 photo */}
+                                {sortedPhotos.length > 1 && (
+                                  <>
+                                    {/* Previous arrow */}
+                                    <button
+                                      style={{ cursor: 'pointer', opacity: '0.3' }}
+                                      onClick={() =>
+                                        navigatePhoto(post.id, 'prev', sortedPhotos.length)
+                                      }
+                                      className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 hover:bg-opacity-70 text-white rounded-full w-8 h-8 flex items-center justify-center group-hover:opacity-100 transition-opacity"
+                                    >
+                                      ←
+                                    </button>
+
+                                    {/* Next arrow */}
+                                    <button
+                                      style={{ cursor: 'pointer', opacity: '0.3' }}
+                                      onClick={() =>
+                                        navigatePhoto(post.id, 'next', sortedPhotos.length)
+                                      }
+                                      className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 hover:bg-opacity-70 text-white rounded-full w-8 h-8 flex items-center justify-center group-hover:opacity-100 transition-opacity"
+                                    >
+                                      →
+                                    </button>
+
+                                    {/* Photo counter */}
+                                    <div
+                                      style={{ opacity: '0.3' }}
+                                      className="absolute bottom-2 right-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded-full group-hover:opacity-100 transition-opacity"
+                                    >
+                                      {getCurrentPhotoIndex(post.id) + 1} / {sortedPhotos.length}
+                                    </div>
+                                  </>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </>
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center">
+                          <div className="text-4xl">📸</div>
+                        </div>
+                      )}
                     </div>
 
-                    <div>
+                    <div className="space-y-2">
+                      {/* POI Title */}
+                      {post.point_of_interests && (
+                        <p className="text-white font-medium text-sm">
+                          📍 {post.point_of_interests.title}
+                        </p>
+                      )}
+
+                      {/* Description */}
                       {post.description && (
                         <p className="text-white text-sm line-clamp-3">{post.description}</p>
                       )}
-                      <p className="text-xs text-white mt-2">
-                        {new Date(post.created_at).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </p>
                     </div>
                   </div>
                 </CardBody>
@@ -189,7 +224,18 @@ const ProfilePage = () => {
       </div>
 
       {/* Profile Picture Update Modal */}
-      <UpdateProfilePictureModal isOpen={isOpen} onOpenChange={onOpenChange} user={user} />
+      <UpdateProfilePictureModal
+        isOpen={isProfileUploadOpen}
+        onOpenChange={onProfileUploadOpenChange}
+        user={user}
+      />
+
+      {/* Post Upload (handles both Post and POI creation) */}
+      <PostUpload
+        isOpen={isPostUploadOpen}
+        onOpenChange={onPostUploadOpenChange}
+        onPostCreated={refetch}
+      />
     </div>
   );
 };

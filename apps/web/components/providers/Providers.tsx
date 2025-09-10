@@ -4,6 +4,7 @@ import { AuthProvider } from '../../hooks/useAuth';
 import { RestaurantsProvider } from '@/hooks/useRestaurants';
 import { POIsProvider } from '@/hooks/usePOIs';
 import { PostsProvider } from '@/hooks/usePosts';
+import { CategoriesProvider } from '@/hooks/useCategories';
 
 interface ProvidersProps {
   children: ReactNode;
@@ -15,7 +16,9 @@ export const Providers = ({ children }: ProvidersProps) => {
       <AuthProvider>
         <RestaurantsProvider>
           <POIsProvider>
-            <PostsProvider>{children}</PostsProvider>
+            <CategoriesProvider>
+              <PostsProvider>{children}</PostsProvider>
+            </CategoriesProvider>
           </POIsProvider>
         </RestaurantsProvider>
       </AuthProvider>
