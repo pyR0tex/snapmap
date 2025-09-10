@@ -166,10 +166,7 @@ export const CreatePostModal = ({
                     />
                     <label htmlFor="photo-upload" className="cursor-pointer">
                       <div className="text-4xl mb-2">📸</div>
-                      <p className="text-gray-600">Click to select photos or drag and drop</p>
-                      <p className="text-sm text-gray-500 mt-1">
-                        Support: JPG, PNG, GIF (max 500KB each)
-                      </p>
+                      <p className="text-gray-600">Click to select photos (max 500KB each)</p>
                     </label>
                   </div>
                   {/* Photo Previews */}
