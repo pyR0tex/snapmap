@@ -30,6 +30,12 @@ export type SignInData = {
   password: string;
 };
 
+export type UpdateUserData = {
+  profile_picture?: string;
+  name?: string;
+  profile_description?: string;
+};
+
 // Photo upload types
 export type PhotoUploadResponse = {
   url: string | null;

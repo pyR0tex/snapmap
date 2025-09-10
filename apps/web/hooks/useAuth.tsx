@@ -12,6 +12,7 @@ type AuthContextType = {
   signIn: (data: SignInData) => Promise<{ error: string | null }>;
   signUp: (data: SignUpData) => Promise<{ error: string | null }>;
   signOut: () => Promise<{ error: string | null }>;
+  refetchUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -63,12 +64,22 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     return { error: result.error };
   };
 
+  const refetchUser = async () => {
+    try {
+      const currentUser = await getCurrentUser();
+      setUser(currentUser);
+    } catch (error) {
+      console.error('Error refetching user:', error);
+    }
+  };
+
   const contextValue: AuthContextType = {
     user,
     loading,
     signIn: handleSignIn,
     signUp: handleSignUp,
     signOut: handleSignOut,
+    refetchUser,
   };
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
