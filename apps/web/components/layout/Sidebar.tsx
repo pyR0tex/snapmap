@@ -41,7 +41,7 @@ export const Sidebar = () => {
 
   return (
     <>
-      <div className="w-[28rem] bg-background text-foreground h-full overflow-hidden flex flex-col rounded-l-xl">
+      <div className="w-[28rem] bg-background text-foreground h-screen overflow-hidden flex flex-col rounded-l-xl">
         {/* Header */}
         <SidebarHeader
           onProfileClick={() => setIsProfileOpen(true)}
@@ -50,16 +50,18 @@ export const Sidebar = () => {
         />
 
         {/* Content */}
-        <div className="flex-1 overflow-hidden flex flex-col">
+        <div className="flex-1 flex flex-col overflow-hidden min-h-0">
           {isSearchActive ? (
             /* Search Results */
-            <POIResults
-              pois={searchResults}
-              loading={loading}
-              error={error}
-              searchTerm={searchTerm}
-              onClearResults={handleClearResults}
-            />
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <POIResults
+                pois={searchResults}
+                loading={loading}
+                error={error}
+                searchTerm={searchTerm}
+                onClearResults={handleClearResults}
+              />
+            </div>
           ) : (
             <>
               {/* Points List Header */}
@@ -73,7 +75,10 @@ export const Sidebar = () => {
           )}
         </div>
 
-        <TestPOIs />
+        {/* TestPOIs with fixed height to give more space to search results */}
+        <div className="flex-none h-96 overflow-y-auto">
+          <TestPOIs />
+        </div>
       </div>
 
       {/* Profile Drawer */}

@@ -40,9 +40,9 @@ export const POIResults = ({
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Results Header */}
-      <div className="p-4 border-b border-divider">
+      <div className="flex-none p-4 border-b border-divider">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-medium">
             Search Results {searchTerm && `for "${searchTerm}"`}
@@ -89,6 +89,7 @@ export const POIResults = ({
                         </span>
                       )}
                     </div>
+                    {/* TODO: REMOVE POI ID BEFORE PROD, FOR TESTING PURPOSES ONLY. */}
                     <span>ID: {poi.id}</span>
                   </div>
 
