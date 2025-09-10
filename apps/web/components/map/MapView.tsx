@@ -1,40 +1,72 @@
+// apps/web/components/map/MapView.tsx
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { loadGoogleMaps } from '@/lib/googleMaps';
 
-export type Coords = { lat: number; lng: number };
-export type MapViewProps = { userCenter?: Coords };
+import { useRef } from 'react';
+import { Navigation } from 'lucide-react';
+import { usePOIs } from '@/hooks/usePOIs';
+import { useGoogleMap } from '@/hooks/useGoogleMap';
+import { useUserMarker } from '@/hooks/useUserMarker';
+import { useMapIdlePOIFetch } from '@/hooks/useMapIdlePOIFetch';
+import { usePOIMarkers } from '@/hooks/usePOIMarkers';
+import { useClickToCreatePOI } from '@/hooks/useClickToCreatePOI';
 
-export const MapView = ({ userCenter }: MapViewProps) => {
-  const divRef = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<google.maps.Map | null>(null);
-  const userMarkerRef = useRef<google.maps.Marker | null>(null);
+type Coords = { lat: number; lng: number };
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const google = await loadGoogleMaps();
-      if (cancelled || !divRef.current) return;
-      const m = new google.maps.Map(divRef.current, {
-        center: { lat: 37.7749, lng: -122.4194 },
-        zoom: 12,
-        mapId: process.env.NEXT_PUBLIC_GOOGLE_MAP_ID || undefined,
-      });
-      setMap(m);
-    })();
-    return () => { cancelled = true; };
-  }, []);
+export type MapViewProps = {
+  userCenter?: Coords;
+  onRecenter?: () => void;
+};
 
-  useEffect(() => {
-    if (!map || !userCenter) return;
-    map.panTo(userCenter);
-    map.setZoom(Math.max(map.getZoom() ?? 12, 14));
-    if (!userMarkerRef.current) {
-      userMarkerRef.current = new google.maps.Marker({ map, position: userCenter, title: 'Your location' });
-    } else {
-      userMarkerRef.current.setPosition(userCenter);
+export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
+  const mapDivRef = useRef<HTMLDivElement | null>(null);
+
+  const map = useGoogleMap(
+    mapDivRef,
+    userCenter ?? { lat: 37.7749, lng: -122.4194 },
+    userCenter ? 14 : 12
+  );
+
+  const { pois, getPOIsByDistance } = usePOIs();
+
+  // Pan & maintain the user's marker whenever userCenter updates
+  useUserMarker(map, userCenter);
+
+  // Fetch POIs when map settles (idle)
+  useMapIdlePOIFetch(map, getPOIsByDistance);
+
+  // Render POI markers
+  usePOIMarkers(map, (pois as any[]) ?? []);
+
+  // Click-to-create POIs; after saving, refresh near the created point
+  useClickToCreatePOI(map, async (pos) => {
+    await getPOIsByDistance({ coordinates: pos, radiusMeters: 1500 });
+  });
+
+  const handleRecenter = () => {
+    // Immediately pan to the current coords if we have them
+    if (map && userCenter) {
+      map.panTo(userCenter);
+      if ((map.getZoom() ?? 0) < 14) map.setZoom(14);
     }
-  }, [map, userCenter]);
+    // Also ask upstream to try for a more precise fix
+    onRecenter?.();
+  };
 
-  return <div ref={divRef} className="w-full h-full" />;
+  return (
+    <div className="relative w-full h-full">
+      <div ref={mapDivRef} className="w-full h-full" />
+
+      {/* Recenter button (~1 inch from bottom-right) */}
+      <div className="absolute bottom-4 right-[1in] z-10">
+        <button
+          onClick={handleRecenter}
+          aria-label="Recenter on my location"
+          title="Recenter on my location"
+          className="grid place-items-center w-11 h-11 rounded-full bg-black text-white border border-black shadow-md hover:bg-neutral-900 active:scale-95 transition"
+        >
+          <Navigation className="w-5 h-5 -rotate-45" />
+        </button>
+      </div>
+    </div>
+  );
 };

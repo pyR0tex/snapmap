@@ -2,63 +2,107 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-type Coords = { lat: number; lng: number };
-type PermissionState = 'granted' | 'denied' | 'prompt' | 'unsupported' | 'unknown';
+export type Coords = { lat: number; lng: number };
+export type PermissionState = 'granted' | 'denied' | 'prompt' | 'unsupported' | 'unknown';
 
-export function useUserLocation(opts?: { auto?: boolean }) {
-  const auto = !!opts?.auto;
+export function useUserLocation(
+  opts: { auto?: boolean; desiredAccuracy?: number; maxWaitMs?: number } = {}
+) {
+  const auto = !!opts.auto;
+  const desired = opts.desiredAccuracy ?? 50;   // meters
+  const maxWait = opts.maxWaitMs ?? 12000;      // ms
+
   const [coords, setCoords] = useState<Coords | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
   const [permission, setPermission] = useState<PermissionState>('unknown');
   const [error, setError] = useState<string | null>(null);
-  const askedRef = useRef(false);
 
-  // Probe permission (where supported)
+  const watchIdRef = useRef<number | null>(null);
+  const autoTriggeredRef = useRef(false);
+
+  const stopWatch = () => {
+    if (watchIdRef.current != null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+  };
+
+  // optional: permission probe
   useEffect(() => {
     let ignore = false;
     (async () => {
-      if (!('permissions' in navigator)) {
-        setPermission('unsupported');
-        return;
-      }
+      if (!('permissions' in navigator)) { setPermission('unsupported'); return; }
       try {
-        const status = await navigator.permissions.query({ name: 'geolocation' });
+        const s = await navigator.permissions.query({ name: 'geolocation' });
         if (!ignore) {
-          setPermission(status.state as PermissionState);
-          status.onchange = () => setPermission(status.state as PermissionState);
+          setPermission(s.state as PermissionState);
+          s.onchange = () => setPermission(s.state as PermissionState);
         }
-      } catch {
-        setPermission('unsupported');
-      }
+      } catch { setPermission('unsupported'); }
     })();
-    return () => {
-      ignore = true;
-    };
+    return () => { ignore = true; };
   }, []);
 
-  const request = () => {
-    if (!('geolocation' in navigator)) {
-      setError('Geolocation is not supported by this browser.');
-      return;
-    }
+  // quick coarse reading to pan fast
+  const requestCoarseOnce = () => {
+    if (!('geolocation' in navigator)) { setError('Geolocation not supported'); return; }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setCoords((prev) => prev ?? c);
+        if (accuracy == null) setAccuracy(pos.coords.accuracy ?? null);
         setError(null);
       },
-      (err) => {
-        setError(err.message || 'Unable to get location');
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      () => {},
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 600_000 }
     );
   };
 
-  // Auto-prompt after sign-in if requested
+  // high-accuracy refine; restart each call
+  const requestHighAccuracy = () => {
+    setError(null);
+    if (!('geolocation' in navigator)) { setError('Geolocation not supported'); return; }
+
+    stopWatch();
+    requestCoarseOnce();
+
+    const start = Date.now();
+    let bestAcc = accuracy ?? Number.POSITIVE_INFINITY;
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const acc = pos.coords.accuracy ?? 9999;
+        const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+
+        if (acc < bestAcc || coords == null) {
+          bestAcc = acc;
+          setCoords(c);
+          setAccuracy(acc);
+          setError(null);
+        }
+        if (acc <= desired || Date.now() - start > maxWait) {
+          stopWatch();
+        }
+      },
+      (err) => {
+        if (!coords) setError(err.message || 'Unable to get location');
+        stopWatch();
+      },
+      { enableHighAccuracy: true, maximumAge: 0 } // no timeout; we stop manually
+    );
+  };
+
+  const request = () => requestHighAccuracy();
+
+  // auto-run after sign-in (parent passes auto: true)
   useEffect(() => {
-    if (auto && !askedRef.current) {
-      askedRef.current = true;
-      request();
+    if (auto && !autoTriggeredRef.current) {
+      autoTriggeredRef.current = true;
+      requestHighAccuracy();
     }
   }, [auto]);
 
-  return { coords, permission, error, request };
+  useEffect(() => () => stopWatch(), []);
+
+  return { coords, accuracy, permission, error, request, requestHighAccuracy };
 }
