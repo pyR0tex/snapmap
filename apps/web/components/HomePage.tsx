@@ -27,7 +27,7 @@ export const HomePage = () => {
             </div>
           )}
           {user && permission === 'denied' && (
-            <div className="absolute bottom-4 left-4 bg-white/90 p-3 rounded shadow text-sm">
+            <div className="absolute bottom-4 left-4 bg-black/90 p-3 rounded shadow text-sm">
               Location permission denied. Enable it in your browser settings and retry.
             </div>
           )}
