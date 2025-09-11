@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { SidebarHeader } from './SidebarHeader';
 import { ProfileDrawer } from '../profile/ProfileDrawer';
-import { POISidebarList } from '@/components/poi/POISidebarList';
+import { POISidebarList } from '../poi/POISidebarList';
 
 export const Sidebar = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);

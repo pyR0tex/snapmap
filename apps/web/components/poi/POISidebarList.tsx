@@ -17,11 +17,16 @@ const haversine = (a: LatLng, b: LatLng) => {
 const fmt = (m?: number) => (m == null ? '' : m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
 
 function getLatLng(item: any): LatLng | null {
-  if (item?.lat != null && item?.lng != null) return { lat: +item.lat, lng: +item.lng };
-  const w = item?.coordinates;
+  if (typeof item?.lat === 'number' && typeof item?.lng === 'number') {
+    return { lat: item.lat, lng: item.lng };
+  }
+  const w: unknown = item?.coordinates;
   if (typeof w === 'string') {
-    const m = w.match(/POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/);
-    if (m) return { lat: parseFloat(m[2]), lng: parseFloat(m[1]) };
+    const m = /POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/.exec(w);
+    if (m) {
+      const lng = Number(m[1]); const lat = Number(m[2]);
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+    }
   }
   return null;
 }
@@ -50,9 +55,12 @@ export function POISidebarList({ limit = 12 }: { limit?: number }) {
     return mapped.slice(0, limit);
   }, [pois, userLoc, limit]);
 
-  const focus = (ll: LatLng | null) => {
+  const focusAndOpen = (id: string | number, ll: LatLng | null) => {
     if (!ll) return;
+    // Pan/zoom
     window.dispatchEvent(new CustomEvent('focus-poi', { detail: ll }));
+    // Ask marker layer to open the info card for this POI
+    window.dispatchEvent(new CustomEvent('open-poi-card', { detail: { id: String(id) } }));
   };
 
   return (
@@ -68,17 +76,23 @@ export function POISidebarList({ limit = 12 }: { limit?: number }) {
 
       <ul className="divide-y">
         {list.map(({ item, _latlng, _d }) => (
-          <li key={item.id}>
+          <li key={item.id} className="px-2">
             <button
-              onClick={() => focus(_latlng)}
-              className="w-full text-left px-4 py-3 hover:bg-muted focus:bg-muted focus:outline-none"
+              onClick={() => focusAndOpen(item.id, _latlng)}
+              className="group w-full text-left px-3 py-3 my-1 rounded-lg cursor-pointer
+                         transition hover:bg-muted hover:shadow-sm hover:ring-1 hover:ring-border
+                         focus:bg-muted focus:outline-none"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className="font-medium truncate">{item.title ?? item.name ?? `POI #${item.id}`}</span>
+                <span className="font-medium truncate group-hover:translate-x-px transition">
+                  {item.title ?? item.name ?? `POI #${item.id}`}
+                </span>
                 {_d != null && <span className="text-xs text-muted-foreground shrink-0">{fmt(_d)}</span>}
               </div>
               {item.description && (
-                <div className="text-xs text-muted-foreground mt-1 truncate">{item.description}</div>
+                <div className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                  {item.description}
+                </div>
               )}
             </button>
           </li>
