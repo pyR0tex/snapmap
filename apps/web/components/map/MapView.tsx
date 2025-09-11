@@ -1,7 +1,7 @@
 // apps/web/components/map/MapView.tsx
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useEffect } from 'react';
 import { Navigation } from 'lucide-react';
 import { usePOIs } from '@/hooks/usePOIs';
 import { useGoogleMap } from '@/hooks/useGoogleMap';
@@ -41,6 +41,18 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   useClickToCreatePOI(map, async (pos) => {
     await getPOIsByDistance({ coordinates: pos, radiusMeters: 1500 });
   });
+
+  // NEW: Pan/zoom when a sidebar item requests focus
+  useEffect(() => {
+    if (!map) return;
+    const onFocus = (e: Event) => {
+      const { lat, lng } = (e as CustomEvent<{ lat: number; lng: number }>).detail;
+      map.panTo({ lat, lng });
+      if ((map.getZoom() ?? 0) < 16) map.setZoom(16);
+    };
+    window.addEventListener('focus-poi', onFocus as EventListener);
+    return () => window.removeEventListener('focus-poi', onFocus as EventListener);
+  }, [map]);
 
   const handleRecenter = () => {
     // Immediately pan to the current coords if we have them
