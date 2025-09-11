@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { SidebarHeader } from './SidebarHeader';
 import { TestComponent } from '../TestComponent';
 import { ProfileDrawer } from '../profile/ProfileDrawer';
@@ -8,6 +8,13 @@ import { TestPOIs } from '../TestPOIs';
 
 export const Sidebar = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+  // NEW: open drawer when the map prompt requests sign-in
+  useEffect(() => {
+    const onOpen = () => setIsProfileOpen(true);
+    window.addEventListener('open-profile-drawer', onOpen as EventListener);
+    return () => window.removeEventListener('open-profile-drawer', onOpen as EventListener);
+  }, []);
 
   return (
     <>
@@ -22,15 +29,15 @@ export const Sidebar = () => {
 
         {/* Points List Content */}
         <div className="flex-1 overflow-y-auto">
-          {/* Testing supabase connection */}
           <TestComponent />
         </div>
+
         {/* POI Testing Component TODO: REMOVE AFTER TESTING */}
         <TestPOIs />
       </div>
 
       {/* Profile Drawer */}
-      {<ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />}
+      <ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
     </>
   );
 };
