@@ -1,16 +1,195 @@
 import { useAuth } from '@/hooks/useAuth';
+import { usePosts } from '@/hooks/usePosts';
 import { Button } from '@heroui/button';
+import { Card, CardBody } from '@heroui/card';
+import { Avatar } from '@heroui/avatar';
+import { Divider } from '@heroui/divider';
+import { Dropdown, DropdownTrigger, DropdownMenu, DropdownItem } from '@heroui/dropdown';
+import { useDisclosure } from '@heroui/modal';
+import { UpdateProfilePictureModal } from './UpdateProfilePictureModal';
 import React from 'react';
 
 const ProfilePage = () => {
   const { user } = useAuth();
+  const { posts, createPost, deletePost, loading } = usePosts({ userId: user?.id });
+  const { isOpen, onOpen, onOpenChange } = useDisclosure();
 
   if (!user) return null;
 
+  // test function to mock create post - to be replaced with actual functionality later
+  const handleCreateMockPost = async () => {
+    try {
+      const mockPost = {
+        user_id: user.profile.id,
+        poi_id: 8,
+        description: `Test post created at ${new Date().toLocaleTimeString()}`,
+      };
+
+      await createPost(mockPost);
+    } catch (error) {
+      console.error('Failed to create mock post:', error);
+    }
+  };
+
+  const handleDeletePost = async (postId: number) => {
+    try {
+      await deletePost(postId);
+    } catch (error) {
+      console.error('Failed to delete post:', error);
+    }
+  };
+
   return (
-    <div>
-      <div>Welcome, {user.profile.name}</div>
-      <div>You are logged in as: {user.profile.email}</div>
+    <div className="max-w-4xl mx-auto p-6 space-y-8">
+      {/* Profile Header */}
+      <Card className="p-6">
+        <CardBody>
+          <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
+            <div className="relative">
+              <Avatar
+                src={user.profile.profile_picture || ''}
+                alt={user.profile.name || 'User Name'}
+                className="w-32 h-32 text-large"
+              />
+              <Button
+                isIconOnly
+                size="sm"
+                variant="solid"
+                className="absolute bottom-0 right-0 w-8 h-8 min-w-8 bg-gray-500 text-white rounded-full"
+                onPress={onOpen}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M12 20h9"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="m16.5 3.5 4 4L7 21l-4 1 1-4L16.5 3.5z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </Button>
+            </div>
+
+            <div className="flex-1 text-center md:text-left space-y-4">
+              <div>
+                <h1 className="text-3xl font-bold text-white">
+                  {user.profile.name || 'User Name'}
+                </h1>
+                <p className="text-lg text-white mt-1">{user.profile.email}</p>
+              </div>
+
+              {user.profile.profile_description && (
+                <p className="text-white leading-relaxed">{user.profile.profile_description}</p>
+              )}
+            </div>
+          </div>
+        </CardBody>
+      </Card>
+
+      <Divider />
+
+      {/* Posts Section */}
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <h2 className="text-2xl font-bold text-white">My Posts</h2>
+            <span className="bg-gray-100 text-gray-900 px-3 py-1 rounded-full text-sm font-medium">
+              {posts.length}
+            </span>
+          </div>
+          <Button
+            onPress={handleCreateMockPost}
+            color="primary"
+            className="bg-blue-500 rounded-full"
+          >
+            Create Mock Post
+          </Button>
+        </div>
+
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          </div>
+        ) : posts.length === 0 ? (
+          <Card>
+            <CardBody className="text-center py-12">
+              <p className="text-white text-lg mb-4">No posts yet</p>
+              <p className="text-white">Share your first moment to get started!</p>
+            </CardBody>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {posts.map((post) => (
+              <Card key={post.id} className="hover:shadow-lg transition-shadow relative">
+                {/* Three-dot menu positioned as overlay */}
+                <div className="absolute top-2 right-2 z-10">
+                  <Dropdown>
+                    <DropdownTrigger>
+                      <Button isIconOnly variant="flat" className="text-white" size="sm">
+                        <div className="flex flex-col gap-0.5">
+                          <div className="w-0.5 h-0.5 bg-white rounded-full"></div>
+                          <div className="w-0.5 h-0.5 bg-white rounded-full"></div>
+                          <div className="w-0.5 h-0.5 bg-white rounded-full"></div>
+                        </div>
+                      </Button>
+                    </DropdownTrigger>
+                    <DropdownMenu>
+                      <DropdownItem
+                        key="delete"
+                        className="text-danger"
+                        color="danger"
+                        onPress={() => handleDeletePost(post.id)}
+                      >
+                        Delete Post
+                      </DropdownItem>
+                    </DropdownMenu>
+                  </Dropdown>
+                </div>
+
+                <CardBody className="p-4">
+                  <div className="space-y-3">
+                    {/* Post thumbnail placeholder */}
+                    <div className="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 rounded-lg flex items-center justify-center">
+                      <div className="text-4xl">📸</div>
+                    </div>
+
+                    <div>
+                      {post.description && (
+                        <p className="text-white text-sm line-clamp-3">{post.description}</p>
+                      )}
+                      <p className="text-xs text-white mt-2">
+                        {new Date(post.created_at).toLocaleDateString('en-US', {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                </CardBody>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Profile Picture Update Modal */}
+      <UpdateProfilePictureModal isOpen={isOpen} onOpenChange={onOpenChange} user={user} />
     </div>
   );
 };
