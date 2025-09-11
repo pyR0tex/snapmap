@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^1.16.10",
+    "@heroui/autocomplete": "^2.3.27",
     "@heroui/avatar": "^2.2.21",
     "@heroui/button": "^2.2.24",
     "@heroui/card": "^2.2.24",

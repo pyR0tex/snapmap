@@ -1,14 +1,23 @@
 import { supabase } from '../supabase';
-import type { Tables, TablesInsert, TablesUpdate } from '../../types/database.types';
+import type { PostInsert, PhotoInsert, PostWithPhotos, CreatePostData } from '../../types';
 
-export type Post = Tables<'posts'>;
-export type PostInsert = TablesInsert<'posts'>;
-export type PostUpdate = TablesUpdate<'posts'>;
-
-export async function getAllPosts(): Promise<Post[]> {
+export async function getAllPosts(): Promise<PostWithPhotos[]> {
   const { data, error } = await supabase
     .from('posts')
-    .select('*')
+    .select(
+      `
+      *,
+      photos (
+        id,
+        url,
+        index
+      ),
+      point_of_interests (
+        id,
+        title
+      )
+    `,
+    )
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -18,8 +27,52 @@ export async function getAllPosts(): Promise<Post[]> {
   return data || [];
 }
 
-export async function getPostById(id: number): Promise<Post | null> {
-  const { data, error } = await supabase.from('posts').select('*').eq('id', id).single();
+export async function getPostsByUserId(userId: string): Promise<PostWithPhotos[]> {
+  const { data, error } = await supabase
+    .from('posts')
+    .select(
+      `
+      *,
+      photos (
+        id,
+        url,
+        index
+      ),
+      point_of_interests (
+        id,
+        title
+      )
+    `,
+    )
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data || [];
+}
+
+export async function getPostById(id: number): Promise<PostWithPhotos | null> {
+  const { data, error } = await supabase
+    .from('posts')
+    .select(
+      `
+      *,
+      photos (
+        id,
+        url,
+        index
+      ),
+      point_of_interests (
+        id,
+        title
+      )
+    `,
+    )
+    .eq('id', id)
+    .single();
 
   if (error) {
     if (error.code === 'PGRST116') {
@@ -31,24 +84,23 @@ export async function getPostById(id: number): Promise<Post | null> {
   return data;
 }
 
-export async function getPostsByUserId(userId: string): Promise<Post[]> {
+export async function getPostsByPoiId(poiId: number): Promise<PostWithPhotos[]> {
   const { data, error } = await supabase
     .from('posts')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return data || [];
-}
-
-export async function getPostsByPoiId(poiId: number): Promise<Post[]> {
-  const { data, error } = await supabase
-    .from('posts')
-    .select('*')
+    .select(
+      `
+      *,
+      photos (
+        id,
+        url,
+        index
+      ),
+      point_of_interests (
+        id,
+        title
+      )
+    `,
+    )
     .eq('poi_id', poiId)
     .order('created_at', { ascending: false });
 
@@ -59,35 +111,97 @@ export async function getPostsByPoiId(poiId: number): Promise<Post[]> {
   return data || [];
 }
 
-export async function createPost(post: PostInsert): Promise<Post> {
-  const { data, error } = await supabase.from('posts').insert(post).select().single();
+export async function uploadPostPhoto(
+  file: File,
+  postId: number,
+  index: number,
+  userId: string,
+): Promise<{ url: string | null; error: string | null }> {
+  try {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${postId}-${index}-${Date.now()}.${fileExt}`;
+    const filePath = `posts/${fileName}`;
 
-  if (error) {
-    throw new Error(error.message);
+    const { data, error } = await supabase.storage.from('photos').upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+    if (error) {
+      return { url: null, error: error.message };
+    }
+
+    const { data: publicUrlData } = supabase.storage.from('photos').getPublicUrl(data.path);
+
+    const photoInsert: PhotoInsert = {
+      url: publicUrlData.publicUrl,
+      post_id: postId,
+      upload_by: userId,
+      index: index,
+    };
+
+    const { error: dbError } = await supabase.from('photos').insert(photoInsert);
+
+    if (dbError) {
+      return { url: null, error: dbError.message };
+    }
+
+    return { url: publicUrlData.publicUrl, error: null };
+  } catch (error) {
+    return { url: null, error: 'An unexpected error occurred during photo upload' };
   }
-
-  return data;
 }
 
-export async function updatePost(id: number, updates: PostUpdate): Promise<Post> {
-  const { data, error } = await supabase
-    .from('posts')
-    .update(updates)
-    .eq('id', id)
-    .select()
-    .single();
+export async function createPost(
+  data: CreatePostData,
+  userId: string,
+): Promise<{ post: PostWithPhotos | null; error: string | null }> {
+  try {
+    const postInsert: PostInsert = {
+      description: data.description || null,
+      poi_id: data.poi_id,
+      user_id: userId,
+    };
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    const { data: post, error: postError } = await supabase
+      .from('posts')
+      .insert(postInsert)
+      .select()
+      .single();
 
-  return data;
-}
+    if (postError) {
+      return { post: null, error: postError.message };
+    }
 
-export async function deletePost(id: number): Promise<void> {
-  const { error } = await supabase.from('posts').delete().eq('id', id);
+    if (data.photos.length > 0) {
+      const photoUploadPromises = data.photos.map((file, index) =>
+        uploadPostPhoto(file, post.id, index, userId),
+      );
 
-  if (error) {
-    throw new Error(error.message);
+      const photoResults = await Promise.all(photoUploadPromises);
+
+      const failedUploads = photoResults.filter((result) => result.error);
+      if (failedUploads.length > 0) {
+        const firstError = failedUploads[0]?.error || 'Unknown error';
+        return {
+          post: null,
+          error: `Failed to upload ${failedUploads.length} photo(s): ${firstError}`,
+        };
+      }
+    }
+
+    // Fetch the complete post with photos and POI data
+    const completePost = await getPostById(post.id);
+
+    if (!completePost) {
+      return { post: null, error: 'Failed to retrieve created post' };
+    }
+
+    return { post: completePost, error: null };
+  } catch (error) {
+    return {
+      post: null,
+      error: error instanceof Error ? error.message : 'An unexpected error occurred',
+    };
   }
 }
