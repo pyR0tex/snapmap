@@ -44,6 +44,7 @@ interface POIsContextType {
   deletePOI: (id: number) => Promise<{ error: string | null }>;
   getPOIs: (filters?: { category_id?: number }) => Promise<void>;
   getPOIsByDistance: (filters: Filters) => Promise<{ data: POI[]; error: string | null }>;
+  searchPOIsByTitle: (title: string) => Promise<{ data: POI[]; error: string | null }>;
   refetch: () => Promise<void>;
 }
 
@@ -202,6 +203,28 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
     }
   }, []);
 
+  const searchPOIsByTitle = useCallback(async (title: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const { data, error } = await supabase.rpc('search_pois_by_title', {
+        search_title: title,
+      });
+
+      if (error) throw error;
+
+      setPOIs(data || []);
+      return { data: data || [], error: null };
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : 'Failed to search POIs by title';
+      setError(errorMsg);
+      return { data: [], error: errorMsg };
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchPOIs();
   }, [fetchPOIs]);
@@ -215,6 +238,7 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
     deletePOI,
     getPOIs: fetchPOIs,
     getPOIsByDistance,
+    searchPOIsByTitle,
     refetch: fetchPOIs,
   };
 
