@@ -85,7 +85,8 @@ export async function getPostById(id: number): Promise<PostWithPhotos | null> {
 }
 
 export async function getPostsByPoiId(poiId: number): Promise<PostWithPhotos[]> {
-  const { data, error } = await supabase
+  // First get posts with photos and POI info
+  const { data: posts, error: postsError } = await supabase
     .from('posts')
     .select(
       `
@@ -104,11 +105,37 @@ export async function getPostsByPoiId(poiId: number): Promise<PostWithPhotos[]> 
     .eq('poi_id', poiId)
     .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
+  if (postsError) {
+    throw new Error(postsError.message);
   }
 
-  return data || [];
+  if (!posts || posts.length === 0) {
+    return [];
+  }
+
+  // Get unique user IDs
+  const userIds = [...new Set(posts.map((post) => post.user_id))];
+
+  // Fetch user data
+  const { data: users, error: usersError } = await supabase
+    .from('users')
+    .select('id, name, profile_picture')
+    .in('id', userIds);
+
+  if (usersError) {
+    throw new Error(usersError.message);
+  }
+
+  // Create a map of users by ID for quick lookup
+  const userMap = new Map(users?.map((user) => [user.id, user]) || []);
+
+  // Combine posts with user data
+  const postsWithUsers = posts.map((post) => ({
+    ...post,
+    users: userMap.get(post.user_id) || null,
+  }));
+
+  return postsWithUsers;
 }
 
 export async function uploadPostPhoto(

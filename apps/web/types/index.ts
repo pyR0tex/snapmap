@@ -69,6 +69,11 @@ export type PostWithPhotos = Post & {
     id: number;
     title: string;
   };
+  users?: {
+    id: string;
+    name: string | null;
+    profile_picture: string | null;
+  };
 };
 
 export type CreatePostData = {
