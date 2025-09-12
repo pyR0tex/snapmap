@@ -76,15 +76,12 @@ export const Sidebar = () => {
                 <h2 className="text-lg font-semibold">Points of Interest</h2>
               </div>
 
-              {/* Points List Content, this should list POIs that are within the map window. */}
-              <div className="flex-1 overflow-y-auto"></div>
+              {/* Points List Content */}
+              <div className="flex-1 overflow-y-auto">
+                <POISidebarList limit={12} />
+              </div>
             </>
           )}
-        </div>
-
-        {/* Points List Content */}
-        <div className="flex-1 overflow-y-auto">
-          <POISidebarList limit={12} />
         </div>
       </div>
 
