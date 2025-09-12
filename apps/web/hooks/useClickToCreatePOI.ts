@@ -50,21 +50,35 @@ export function useClickToCreatePOI(
 
   // --- GREEN choosing marker (matches POI markers) ---
   const makeMarker = (google: any, opts: { map: any; position: any; title?: string }) => {
-  return new google.maps.Marker({
-    map: opts.map,
-    position: opts.position,
-    title: opts.title,
-    icon: { url: 'http://maps.google.com/mapfiles/ms/icons/green-dot.png' },
-  });
-};
+    // Create custom marker content
+    const markerContent = document.createElement('div');
+    markerContent.innerHTML = `
+      <div style="
+        width: 12px; 
+        height: 12px; 
+        border: 2px solid #fff; 
+        border-radius: 50%; 
+        background: #22c55e;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        cursor: pointer;
+      "></div>
+    `;
+    
+    return new google.maps.marker.AdvancedMarkerElement({
+      map: opts.map,
+      position: opts.position,
+      content: markerContent,
+      title: opts.title,
+    });
+  };
 
 const setMarkerPosition = (marker: any, pos: Coords) => {
-  if (typeof marker.setPosition === 'function') marker.setPosition(pos);
-  else (marker as any).position = pos;
+  // AdvancedMarkerElement uses .position property
+  marker.position = pos;
 };
 const attachMarkerToMap = (marker: any, m: google.maps.Map | null) => {
-  if (typeof marker.setMap === 'function') marker.setMap(m);
-  else (marker as any).map = m; // for AdvancedMarkerElement
+  // AdvancedMarkerElement uses .map property
+  marker.map = m;
 };
 
 const removePendingMarker = () => {
@@ -292,4 +306,13 @@ const removePendingMarker = () => {
     createInfoRef.current.setContent(wrap);
     createInfoRef.current.open({ anchor: pendingMarkerRef.current, map: m });
   }
+
+  // Return close function so external components can close the modal
+  return {
+    closePOIModal: () => {
+      promptInfoRef.current?.close();
+      createInfoRef.current?.close();
+      removePendingMarker();
+    }
+  };
 }

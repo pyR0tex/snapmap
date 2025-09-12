@@ -26,6 +26,7 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   const [isCreatePostModalOpen, setIsCreatePostModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [selectedPOIForPost, setSelectedPOIForPost] = useState<number | null>(null);
+  const [poiRefreshTrigger, setPOIRefreshTrigger] = useState(0);
 
   // Google Maps integration
   const map = useGoogleMap(
@@ -46,7 +47,7 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   useEffect(() => {
     if (!map || !pois || pois.length === 0) return;
 
-    const markers: google.maps.Marker[] = [];
+    const markers: google.maps.marker.AdvancedMarkerElement[] = [];
 
     // Add click listener to map to close modal
     const mapClickListener = map.addListener('click', () => {
@@ -75,26 +76,34 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
         return; // Skip this POI if no valid coordinates
       }
 
-      // Create marker with more readable pin design
-      const marker = new google.maps.Marker({
-        position: { lat, lng },
-        map,
-        title: poi.title || `POI #${poi.id}`,
-        icon: {
-          path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
-          fillColor: '#22c55e',
-          fillOpacity: 1,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-          scale: 1.5,
-          anchor: new google.maps.Point(12, 22),
-        },
-      });
-
+      // Create custom marker content
+      const markerContent = document.createElement('div');
+      markerContent.style.cursor = 'pointer';
+      markerContent.innerHTML = `
+        <svg width="36" height="48" viewBox="0 0 24 32" style="pointer-events: none;">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" 
+                fill="#22c55e" stroke="#ffffff" stroke-width="2"/>
+        </svg>
+      `;
+      markerContent.title = poi.title || `POI #${poi.id}`;
+      
       // Add click listener to open POIPopup
-      marker.addListener('click', () => {
+      markerContent.addEventListener('click', (e) => {
+        e.stopPropagation();
+        
+        // Close Create POI modal if it's open
+        createPOIControls?.closePOIModal();
+        
         setSelectedPOI(poi);
         setIsPopupOpen(true);
+      });
+      
+      // Create marker with AdvancedMarkerElement
+      const marker = new google.maps.marker.AdvancedMarkerElement({
+        position: { lat, lng },
+        map,
+        content: markerContent,
+        title: poi.title || `POI #${poi.id}`,
       });
 
       markers.push(marker);
@@ -102,13 +111,13 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
 
     // Cleanup function to remove markers and listeners when component unmounts or pois change
     return () => {
-      markers.forEach(marker => marker.setMap(null));
+      markers.forEach(marker => marker.map = null);
       google.maps.event.removeListener(mapClickListener);
     };
   }, [map, pois, isPopupOpen]);
 
   // Click-to-create POIs; after saving, refresh near the created point
-  useClickToCreatePOI(map, async (pos) => {
+  const createPOIControls = useClickToCreatePOI(map, async (pos) => {
     await getPOIsByDistance({ coordinates: pos, radiusMeters: 1500 });
   });
 
@@ -134,13 +143,12 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   };
 
   const handlePostCreated = () => {
-    // Refresh POI data after post creation
-    if (selectedPOI) {
-      // You might want to refresh the POI popup data here
-      // For now, just close the modal
-      setIsCreatePostModalOpen(false);
-      setSelectedPOIForPost(null);
-    }
+    // Close the create post modal
+    setIsCreatePostModalOpen(false);
+    setSelectedPOIForPost(null);
+    
+    // Trigger a refresh of the POI popup data
+    setPOIRefreshTrigger(prev => prev + 1);
   };
 
   const handleCreateNewPOI = () => {
@@ -216,6 +224,7 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
         onCreatePost={handleCreatePost}
         onCenterToLocation={handleCenterToLocation}
         onSignUp={handleSignUp}
+        refreshTrigger={poiRefreshTrigger}
       />
 
       {/* Create Post Modal */}

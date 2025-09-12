@@ -5,6 +5,7 @@ import { Card, CardBody } from '@heroui/card';
 import { Button } from '@heroui/button';
 import { MapPin, Camera } from 'lucide-react';
 import { UserAvatar } from '../common/UserAvatar';
+import { ImageViewer } from '../common/ImageViewer';
 import { useAuth } from '../../hooks/useAuth';
 import { getPostsByPoiId } from '../../lib/api/posts';
 import type { PostWithPhotos } from '../../types';
@@ -17,19 +18,23 @@ interface POIPopupProps {
   onCreatePost?: (poiId: number) => void;
   onCenterToLocation?: (lat: number, lng: number) => void;
   onSignUp?: () => void;
+  refreshTrigger?: number; // Add a refresh trigger prop
 }
 
-export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocation, onSignUp }: POIPopupProps) => {
+export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocation, onSignUp, refreshTrigger }: POIPopupProps) => {
   const [posts, setPosts] = useState<PostWithPhotos[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [currentPostPhotos, setCurrentPostPhotos] = useState<{ id?: string | number; url: string }[]>([]);
   const { user } = useAuth();
 
   useEffect(() => {
     if (poi && isOpen) {
       fetchPosts();
     }
-  }, [poi, isOpen]);
+  }, [poi, isOpen, refreshTrigger]);
 
   const fetchPosts = async () => {
     if (!poi) return;
@@ -94,18 +99,38 @@ export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocatio
     }
   };
 
+  const openImageViewer = (photos: { id?: string | number; url: string }[], startIndex: number) => {
+    setCurrentPostPhotos(photos);
+    setSelectedImageIndex(startIndex);
+    setIsImageViewerOpen(true);
+  };
+
+  const closeImageViewer = () => {
+    setIsImageViewerOpen(false);
+    setCurrentPostPhotos([]);
+    setSelectedImageIndex(0);
+  };
+
   if (!poi || !isOpen) return null;
 
   return (
     <div
-      className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none"
+      className={`absolute inset-0 flex items-center justify-center z-50 pointer-events-none transition-all duration-300 ${
+        isOpen 
+          ? 'opacity-100 backdrop-blur-sm bg-black/20' 
+          : 'opacity-0 backdrop-blur-none bg-black/0'
+      }`}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           handleClose();
         }
       }}
     >
-      <div className="bg-background border border-divider rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden pointer-events-auto relative">
+      <div className={`bg-background border border-divider rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden pointer-events-auto relative transition-all duration-300 ${
+        isOpen 
+          ? 'scale-100 translate-y-0 opacity-100' 
+          : 'scale-95 translate-y-4 opacity-0'
+      }`}>
         {/* Header */}
         <div className="px-6 py-4 border-b border-divider">
           <div className="flex justify-between items-start">
@@ -263,7 +288,13 @@ export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocatio
 
                       {/* Photos for this post */}
                       {postPhotos.length === 1 ? (
-                        <div className="aspect-video bg-content2 rounded-lg overflow-hidden">
+                        <div 
+                          className="aspect-video bg-content2 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+                          onClick={() => openImageViewer(
+                            postPhotos.map(photo => ({ id: photo.id, url: photo.url || '' })),
+                            0
+                          )}
+                        >
                           <img
                             src={postPhotos[0]?.url || ''}
                             alt="Photo from post"
@@ -275,7 +306,11 @@ export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocatio
                           {postPhotos.map((photo, photoIndex) => (
                             <div
                               key={photo.id || photoIndex}
-                              className="aspect-square bg-content2 rounded-lg overflow-hidden"
+                              className="aspect-square bg-content2 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+                              onClick={() => openImageViewer(
+                                postPhotos.map(p => ({ id: p.id, url: p.url || '' })),
+                                photoIndex
+                              )}
                             >
                               <img
                                 src={photo.url || ''}
@@ -308,6 +343,14 @@ export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocatio
           )}
         </div>
       </div>
+
+      {/* Image Viewer Modal */}
+      <ImageViewer
+        isOpen={isImageViewerOpen}
+        photos={currentPostPhotos}
+        initialIndex={selectedImageIndex}
+        onClose={closeImageViewer}
+      />
     </div>
   );
 };

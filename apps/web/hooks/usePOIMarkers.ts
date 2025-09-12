@@ -60,7 +60,7 @@ function buildInfoNode(p: POI, ll: LatLng) {
 }
 
 export function usePOIMarkers(map: google.maps.Map | null, pois: POI[] = []) {
-  const markersById = useRef<Map<string, google.maps.Marker>>(new Map());
+  const markersById = useRef<Map<string, google.maps.marker.AdvancedMarkerElement>>(new Map());
   const latestById  = useRef<Map<string, POI>>(new Map());
   const iwRef       = useRef<google.maps.InfoWindow | null>(null);
 
@@ -88,15 +88,28 @@ export function usePOIMarkers(map: google.maps.Map | null, pois: POI[] = []) {
 
       let existing = markersById.current.get(id);
       if (!existing) {
-        // Create a definite marker variable to satisfy TS
-        const marker = new g.maps.Marker({
+        // Create custom marker content
+        const markerContent = document.createElement('div');
+        markerContent.innerHTML = `
+          <div style="
+            width: 12px; 
+            height: 12px; 
+            border: 2px solid #fff; 
+            border-radius: 50%; 
+            background: #22c55e;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            cursor: pointer;
+          "></div>
+        `;
+        
+        const marker = new g.maps.marker.AdvancedMarkerElement({
           map,
           position: ll,
+          content: markerContent,
           title: p.title ?? p.name ?? `POI #${id}`,
-          icon: { url: GREEN_DOT },
         });
 
-        marker.addListener('click', () => {
+        markerContent.addEventListener('click', () => {
           if (!iwRef.current) return;
           const { wrap } = buildInfoNode(p, ll);
           wrap.querySelector('[data-action="close"]')?.addEventListener('click', () => iwRef.current?.close());
@@ -110,15 +123,15 @@ export function usePOIMarkers(map: google.maps.Map | null, pois: POI[] = []) {
 
         markersById.current.set(id, marker);
       } else {
-        existing.setPosition(ll as any);
-        if (p.title || p.name) existing.setTitle?.(p.title ?? p.name!);
+        existing.position = ll;
+        // Note: AdvancedMarkerElement doesn't have setTitle method
       }
     }
 
     // Remove stale markers
     for (const [id, m] of markersById.current) {
       if (!seen.has(id)) {
-        m.setMap(null);
+        m.map = null;
         markersById.current.delete(id);
         latestById.current.delete(id);
       }
