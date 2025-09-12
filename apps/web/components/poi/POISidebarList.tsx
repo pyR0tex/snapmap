@@ -11,12 +11,22 @@ const haversine = (a: LatLng, b: LatLng) => {
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const lat1 = toRad(a.lat), lat2 = toRad(b.lat);
-  const h = Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
-  return 2 * R * Math.asin(Math.sqrt(h));
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h)); // meters
 };
 const fmt = (m?: number) => (m == null ? '' : m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
 
-function getLatLng(item: any): LatLng | null {
+export type POI = {
+  id: string | number;
+  title?: string;
+  name?: string;
+  description?: string;
+  lat?: number;
+  lng?: number;
+  coordinates?: string; // WKT: POINT(lng lat)
+};
+
+function getLatLng(item: POI): LatLng | null {
   if (typeof item?.lat === 'number' && typeof item?.lng === 'number') {
     return { lat: item.lat, lng: item.lng };
   }
@@ -45,7 +55,7 @@ export function POISidebarList({ limit = 12 }: { limit?: number }) {
   }, []);
 
   const list = useMemo(() => {
-    const base = (pois as any[]) ?? [];
+    const base = (pois as POI[]) ?? [];
     const mapped = base.map((p) => {
       const ll = getLatLng(p);
       const d = userLoc && ll ? haversine(userLoc, ll) : undefined;
@@ -57,9 +67,7 @@ export function POISidebarList({ limit = 12 }: { limit?: number }) {
 
   const focusAndOpen = (id: string | number, ll: LatLng | null) => {
     if (!ll) return;
-    // Pan/zoom
     window.dispatchEvent(new CustomEvent('focus-poi', { detail: ll }));
-    // Ask marker layer to open the info card for this POI
     window.dispatchEvent(new CustomEvent('open-poi-card', { detail: { id: String(id) } }));
   };
 

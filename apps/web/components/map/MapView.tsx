@@ -22,7 +22,7 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
 
   const map = useGoogleMap(
     mapDivRef,
-    userCenter ?? { lat: 37.7749, lng: -122.4194 },
+    userCenter ?? { lat: 33.8121, lng: -117.9190 },
     userCenter ? 14 : 12
   );
 
