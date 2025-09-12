@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { SidebarHeader } from './SidebarHeader';
-import { TestComponent } from '../TestComponent';
 import { ProfileDrawer } from '../profile/ProfileDrawer';
+import { POISidebarList } from '../poi/POISidebarList';
 import { TestPOIs } from '../TestPOIs';
 import { POIResults } from '../POIResults';
 import { usePOIs } from '../../hooks/usePOIs';
@@ -39,6 +39,13 @@ export const Sidebar = () => {
     setClearSearchFn(() => clearFn);
   }, []);
 
+  // Open the auth/profile drawer when the map prompt requests sign-in
+  useEffect(() => {
+    const onOpen = () => setIsProfileOpen(true);
+    window.addEventListener('open-profile-drawer', onOpen as EventListener);
+    return () => window.removeEventListener('open-profile-drawer', onOpen as EventListener);
+  }, []);
+
   return (
     <>
       <div className="w-[28rem] bg-background text-foreground h-screen overflow-hidden flex flex-col rounded-l-xl">
@@ -69,20 +76,17 @@ export const Sidebar = () => {
                 <h2 className="text-lg font-semibold">Points of Interest</h2>
               </div>
 
-              {/* Points List Content, this should list POIs that are within the map window. */}
-              <div className="flex-1 overflow-y-auto"></div>
+              {/* Points List Content */}
+              <div className="flex-1 overflow-y-auto">
+                <POISidebarList limit={12} />
+              </div>
             </>
           )}
-        </div>
-
-        {/* TestPOIs with fixed height to give more space to search results */}
-        <div className="flex-none h-96 overflow-y-auto">
-          <TestPOIs />
         </div>
       </div>
 
       {/* Profile Drawer */}
-      {<ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />}
+      <ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
     </>
   );
 };

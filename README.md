@@ -1,6 +1,6 @@
 # Snapmap Project - MSCS2101
 
-This is the Sofia University MSCS2101 course "Snapmap" project developed by 
+This is the Sofia University MSCS2101 course "Snapmap" project developed by
 
 @Lreya
 @maymememaung
@@ -9,7 +9,6 @@ This is the Sofia University MSCS2101 course "Snapmap" project developed by
 ### Apps and Packages
 
 - `web`: a [Next.js](https://nextjs.org/) app
-
 
 ### Develop
 
