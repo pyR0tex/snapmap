@@ -1,18 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { usePOIs, type POI } from '../../hooks/usePOIs';
-import { POIPopup } from './POIPopup';
-import { MapPin } from 'lucide-react';
-
-import { useRef, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Navigation } from 'lucide-react';
-import { usePOIs } from '@/hooks/usePOIs';
+import { usePOIs, type POI } from '../../hooks/usePOIs';
 import { useGoogleMap } from '@/hooks/useGoogleMap';
 import { useUserMarker } from '@/hooks/useUserMarker';
 import { useMapIdlePOIFetch } from '@/hooks/useMapIdlePOIFetch';
-import { usePOIMarkers } from '@/hooks/usePOIMarkers';
 import { useClickToCreatePOI } from '@/hooks/useClickToCreatePOI';
+import { POIPopup } from './POIPopup';
 
 type Coords = { lat: number; lng: number };
 
@@ -23,7 +18,10 @@ export type MapViewProps = {
 
 export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   const mapDivRef = useRef<HTMLDivElement | null>(null);
+  const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
 
+  // Google Maps integration
   const map = useGoogleMap(
     mapDivRef,
     userCenter ?? { lat: 33.8121, lng: -117.9190 },
@@ -38,24 +36,106 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   // Fetch POIs when map settles (idle)
   useMapIdlePOIFetch(map, getPOIsByDistance);
 
-  // Render POI markers
-  usePOIMarkers(map, (pois as any[]) ?? []);
+  // Custom POI markers implementation using usePOIs
+  useEffect(() => {
+    if (!map || !pois || pois.length === 0) return;
+
+    const markers: google.maps.Marker[] = [];
+
+    // Add click listener to map to close modal
+    const mapClickListener = map.addListener('click', () => {
+      if (isPopupOpen) {
+        handleClosePopup();
+      }
+    });
+
+    pois.forEach((poi) => {
+      // Extract coordinates from the POI
+      let lat: number, lng: number;
+      
+      if (typeof poi.lat === 'number' && typeof poi.lng === 'number') {
+        lat = poi.lat;
+        lng = poi.lng;
+      } else if (typeof poi.coordinates === 'string') {
+        // Parse WKT format: POINT(lng lat)
+        const match = /POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/.exec(poi.coordinates);
+        if (match) {
+          lng = Number(match[1]);
+          lat = Number(match[2]);
+        } else {
+          return; // Skip this POI if coordinates can't be parsed
+        }
+      } else {
+        return; // Skip this POI if no valid coordinates
+      }
+
+      // Create marker with more readable pin design
+      const marker = new google.maps.Marker({
+        position: { lat, lng },
+        map,
+        title: poi.title || `POI #${poi.id}`,
+        icon: {
+          path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+          fillColor: '#22c55e',
+          fillOpacity: 1,
+          strokeColor: '#ffffff',
+          strokeWeight: 2,
+          scale: 1.5,
+          anchor: new google.maps.Point(12, 22),
+        },
+      });
+
+      // Add click listener to open POIPopup
+      marker.addListener('click', () => {
+        setSelectedPOI(poi);
+        setIsPopupOpen(true);
+      });
+
+      markers.push(marker);
+    });
+
+    // Cleanup function to remove markers and listeners when component unmounts or pois change
+    return () => {
+      markers.forEach(marker => marker.setMap(null));
+      google.maps.event.removeListener(mapClickListener);
+    };
+  }, [map, pois, isPopupOpen]);
 
   // Click-to-create POIs; after saving, refresh near the created point
   useClickToCreatePOI(map, async (pos) => {
     await getPOIsByDistance({ coordinates: pos, radiusMeters: 1500 });
   });
 
-  // NEW: Pan/zoom when a sidebar item requests focus
+
+
+  const handleClosePopup = () => {
+    setIsPopupOpen(false);
+    setSelectedPOI(null);
+  };
+
+  // Listen for POI focus events from sidebar
   useEffect(() => {
     if (!map) return;
-    const onFocus = (e: Event) => {
+    
+    const onFocusPOI = (e: Event) => {
       const { lat, lng } = (e as CustomEvent<{ lat: number; lng: number }>).detail;
       map.panTo({ lat, lng });
       if ((map.getZoom() ?? 0) < 16) map.setZoom(16);
     };
-    window.addEventListener('focus-poi', onFocus as EventListener);
-    return () => window.removeEventListener('focus-poi', onFocus as EventListener);
+
+    const onOpenPOIModal = (e: Event) => {
+      const poi = (e as CustomEvent<POI>).detail;
+      setSelectedPOI(poi);
+      setIsPopupOpen(true);
+    };
+
+    window.addEventListener('focus-poi', onFocusPOI as EventListener);
+    window.addEventListener('open-poi-modal', onOpenPOIModal as EventListener);
+    
+    return () => {
+      window.removeEventListener('focus-poi', onFocusPOI as EventListener);
+      window.removeEventListener('open-poi-modal', onOpenPOIModal as EventListener);
+    };
   }, [map]);
 
   const handleRecenter = () => {
@@ -68,27 +148,11 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
     onRecenter?.();
   };
 
-  const { pois, loading, error, getPOIs } = usePOIs();
-  const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
-  const [isPopupOpen, setIsPopupOpen] = useState(false);
-
-  useEffect(() => {
-    getPOIs();
-  }, [getPOIs]);
-
-  const handlePOIClick = (poi: POI) => {
-    setSelectedPOI(poi);
-    setIsPopupOpen(true);
-  };
-
-  const handleClosePopup = () => {
-    setIsPopupOpen(false);
-    setSelectedPOI(null);
-  };
-
   return (
     <div className="relative w-full h-full">
+      {/* Google Maps container */}
       <div ref={mapDivRef} className="w-full h-full" />
+
 
       {/* Recenter button (~1 inch from bottom-right) */}
       <div className="absolute bottom-4 right-[1in] z-10">
@@ -101,63 +165,13 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
           <Navigation className="w-5 h-5 -rotate-45" />
         </button>
       </div>
-    <div className="w-full h-full bg-gray-200 relative overflow-hidden">
-      {/* Map Placeholder Background - Replace with actual map component */}
-      <div className="absolute inset-0 bg-gradient-to-br from-green-100 via-blue-50 to-green-50">
-        <div className="absolute inset-0 flex items-center justify-center text-gray-400">
-          <div className="text-center">
-            <div className="text-6xl mb-4">🗺️</div>
-            <p className="text-lg">Interactive Map</p>
-            <p className="text-sm">Click on POI markers to view photos</p>
-          </div>
-        </div>
-      </div>
-
-      {/* POI Markers */}
-      {!loading && !error && pois.length > 0 && (
-        <div className="absolute inset-0 pointer-events-none">
-          {pois.map((poi) => {
-            // For demo purposes, distribute POIs across the map area
-            // In a real map, these would be positioned based on actual coordinates
-            const x = ((poi.id * 7) % 80) + 10; // 10-90% from left
-            const y = ((poi.id * 11) % 70) + 15; // 15-85% from top
-
-            return (
-              <button
-                key={poi.id}
-                className="absolute pointer-events-auto transform -translate-x-1/2 -translate-y-1/2 
-                         bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg 
-                         transition-all duration-200 hover:scale-110 z-10"
-                style={{
-                  left: `${x}%`,
-                  top: `${y}%`,
-                }}
-                onClick={() => handlePOIClick(poi)}
-                title={poi.title}
-              >
-                <MapPin size={16} />
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Loading State */}
-      {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-white/50">
-          <div className="text-gray-500">Loading POIs...</div>
-        </div>
-      )}
-
-      {/* Error State */}
-      {error && (
-        <div className="absolute top-4 left-4 right-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded z-20">
-          <strong>Error:</strong> {error}
-        </div>
-      )}
 
       {/* POI Popup */}
-      <POIPopup poi={selectedPOI} isOpen={isPopupOpen} onClose={handleClosePopup} />
+      <POIPopup
+        poi={selectedPOI}
+        isOpen={isPopupOpen}
+        onClose={handleClosePopup}
+      />
     </div>
   );
 };

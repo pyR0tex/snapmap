@@ -67,7 +67,7 @@ export const POIPopup = ({ poi, isOpen, onClose }: POIPopupProps) => {
         }
       }}
     >
-      <div className="bg-background border border-divider rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden pointer-events-auto">
+      <div className="bg-background border border-divider rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden pointer-events-auto relative">
         {/* Header */}
         <div className="px-6 py-4 border-b border-divider">
           <div className="flex justify-between items-start">
