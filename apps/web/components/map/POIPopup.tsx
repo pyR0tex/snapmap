@@ -2,7 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardBody } from '@heroui/card';
+import { Button } from '@heroui/button';
+import { MapPin, Camera } from 'lucide-react';
 import { UserAvatar } from '../common/UserAvatar';
+import { useAuth } from '../../hooks/useAuth';
 import { getPostsByPoiId } from '../../lib/api/posts';
 import type { PostWithPhotos } from '../../types';
 import type { POI } from '../../hooks/usePOIs';
@@ -11,12 +14,16 @@ interface POIPopupProps {
   poi: POI | null;
   isOpen: boolean;
   onClose: () => void;
+  onCreatePost?: (poiId: number) => void;
+  onCenterToLocation?: (lat: number, lng: number) => void;
+  onSignUp?: () => void;
 }
 
-export const POIPopup = ({ poi, isOpen, onClose }: POIPopupProps) => {
+export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocation, onSignUp }: POIPopupProps) => {
   const [posts, setPosts] = useState<PostWithPhotos[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
     if (poi && isOpen) {
@@ -56,6 +63,37 @@ export const POIPopup = ({ poi, isOpen, onClose }: POIPopupProps) => {
     onClose();
   };
 
+  const handleCreatePost = () => {
+    if (poi && onCreatePost) {
+      onCreatePost(poi.id);
+    }
+  };
+
+  const handleCenterToLocation = () => {
+    if (poi && onCenterToLocation) {
+      // Extract coordinates from the POI
+      let lat: number, lng: number;
+      
+      if (typeof poi.lat === 'number' && typeof poi.lng === 'number') {
+        lat = poi.lat;
+        lng = poi.lng;
+      } else if (typeof poi.coordinates === 'string') {
+        // Parse WKT format: POINT(lng lat)
+        const match = /POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/.exec(poi.coordinates);
+        if (match) {
+          lng = Number(match[1]);
+          lat = Number(match[2]);
+        } else {
+          return; // Skip if coordinates can't be parsed
+        }
+      } else {
+        return; // Skip if no valid coordinates
+      }
+
+      onCenterToLocation(lat, lng);
+    }
+  };
+
   if (!poi || !isOpen) return null;
 
   return (
@@ -77,12 +115,37 @@ export const POIPopup = ({ poi, isOpen, onClose }: POIPopupProps) => {
                 <p className="text-sm text-foreground/70 mt-1">{poi.description}</p>
               )}
             </div>
-            <button
-              onClick={handleClose}
-              className="ml-4 text-foreground/60 hover:text-foreground text-xl font-semibold"
-            >
-              ×
-            </button>
+            <div className="flex items-center gap-2 ml-4">
+              {/* Center to Location Button */}
+              {onCenterToLocation && (
+                <button
+                  onClick={handleCenterToLocation}
+                  className="p-2 text-foreground/60 hover:text-foreground hover:bg-content2 rounded-lg transition-colors"
+                  title="Center map on this location"
+                >
+                  <MapPin className="w-4 h-4" />
+                </button>
+              )}
+              
+              {/* Upload Post Button - Only show for authenticated users */}
+              {user && onCreatePost && (
+                <button
+                  onClick={handleCreatePost}
+                  className="p-2 text-foreground/60 hover:text-foreground hover:bg-content2 rounded-lg transition-colors"
+                  title="Create a post at this location"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+              )}
+              
+              {/* Close Button */}
+              <button
+                onClick={handleClose}
+                className="p-1 text-foreground/60 hover:text-foreground text-xl font-semibold"
+              >
+                ×
+              </button>
+            </div>
           </div>
         </div>
 
@@ -105,9 +168,46 @@ export const POIPopup = ({ poi, isOpen, onClose }: POIPopupProps) => {
           {!loading && !error && allPhotos.length === 0 && (
             <Card className="border-divider bg-content2">
               <CardBody className="py-8 text-center">
-                <p className="text-foreground/70">
-                  No photos have been shared at this location yet.
-                </p>
+                <div className="space-y-4">
+                  <div className="text-4xl">📍</div>
+                  <p className="text-foreground/70">
+                    There doesn't seem to be any posts at this location...
+                  </p>
+                  {user ? (
+                    <>
+                      <p className="text-foreground font-medium">
+                        Be the first one to share!
+                      </p>
+                      {onCreatePost && (
+                        <Button
+                          color="primary"
+                          variant="flat"
+                          startContent={<Camera className="w-4 h-4" />}
+                          onPress={handleCreatePost}
+                          className="mt-4"
+                        >
+                          Create First Post
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-foreground font-medium">
+                        Sign up and be the first one to share!
+                      </p>
+                      {onSignUp && (
+                        <Button
+                          color="primary"
+                          variant="flat"
+                          onPress={onSignUp}
+                          className="mt-4"
+                        >
+                          Sign Up
+                        </Button>
+                      )}
+                    </>
+                  )}
+                </div>
               </CardBody>
             </Card>
           )}

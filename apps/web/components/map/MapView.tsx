@@ -8,6 +8,9 @@ import { useUserMarker } from '@/hooks/useUserMarker';
 import { useMapIdlePOIFetch } from '@/hooks/useMapIdlePOIFetch';
 import { useClickToCreatePOI } from '@/hooks/useClickToCreatePOI';
 import { POIPopup } from './POIPopup';
+import { CreatePostModal } from '../profile/CreatePostModal';
+import AuthForms from '../auth/AuthForms';
+import { Modal, ModalContent } from '@heroui/modal';
 
 type Coords = { lat: number; lng: number };
 
@@ -20,6 +23,9 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [isCreatePostModalOpen, setIsCreatePostModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [selectedPOIForPost, setSelectedPOIForPost] = useState<number | null>(null);
 
   // Google Maps integration
   const map = useGoogleMap(
@@ -113,6 +119,42 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
     setSelectedPOI(null);
   };
 
+  const handleCreatePost = (poiId: number) => {
+    setSelectedPOIForPost(poiId);
+    setIsCreatePostModalOpen(true);
+  };
+
+  const handleSignUp = () => {
+    setIsAuthModalOpen(true);
+  };
+
+  const handleCloseCreatePostModal = () => {
+    setIsCreatePostModalOpen(false);
+    setSelectedPOIForPost(null);
+  };
+
+  const handlePostCreated = () => {
+    // Refresh POI data after post creation
+    if (selectedPOI) {
+      // You might want to refresh the POI popup data here
+      // For now, just close the modal
+      setIsCreatePostModalOpen(false);
+      setSelectedPOIForPost(null);
+    }
+  };
+
+  const handleCreateNewPOI = () => {
+    // Handle POI creation flow if needed
+    console.log('Create new POI requested from post modal');
+  };
+
+  const handleCenterToLocation = (lat: number, lng: number) => {
+    if (map) {
+      map.panTo({ lat, lng });
+      if ((map.getZoom() ?? 0) < 16) map.setZoom(16);
+    }
+  };
+
   // Listen for POI focus events from sidebar
   useEffect(() => {
     if (!map) return;
@@ -171,7 +213,39 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
         poi={selectedPOI}
         isOpen={isPopupOpen}
         onClose={handleClosePopup}
+        onCreatePost={handleCreatePost}
+        onCenterToLocation={handleCenterToLocation}
+        onSignUp={handleSignUp}
       />
+
+      {/* Create Post Modal */}
+      <CreatePostModal
+        isOpen={isCreatePostModalOpen}
+        onOpenChange={handleCloseCreatePostModal}
+        onPostCreated={handlePostCreated}
+        onCreateNewPOI={handleCreateNewPOI}
+        selectedPOIId={selectedPOIForPost?.toString()}
+        lockPOISelection={!!selectedPOIForPost}
+      />
+
+      {/* Auth Modal */}
+      <Modal 
+        isOpen={isAuthModalOpen} 
+        onOpenChange={setIsAuthModalOpen}
+        placement="center"
+        size="lg"
+        classNames={{
+          body: "p-0",
+          base: "bg-transparent shadow-none",
+          backdrop: "bg-black/50"
+        }}
+      >
+        <ModalContent>
+          <div className="p-0">
+            <AuthForms />
+          </div>
+        </ModalContent>
+      </Modal>
     </div>
   );
 };
