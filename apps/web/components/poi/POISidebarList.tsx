@@ -67,10 +67,10 @@ export function POISidebarList({ limit = 12 }: { limit?: number }) {
     return mapped.slice(0, limit);
   }, [pois, userLoc, limit]);
 
-  const focusAndOpen = (id: string | number, ll: LatLng | null) => {
+  const focusAndOpen = (poi: POI, ll: LatLng | null) => {
     if (!ll) return;
     window.dispatchEvent(new CustomEvent('focus-poi', { detail: ll }));
-    window.dispatchEvent(new CustomEvent('open-poi-card', { detail: { id: String(id) } }));
+    window.dispatchEvent(new CustomEvent('open-poi-modal', { detail: poi }));
   };
 
   return (
@@ -84,33 +84,41 @@ export function POISidebarList({ limit = 12 }: { limit?: number }) {
       {loading && <div className="px-4 pb-4 text-sm">Loading POIs…</div>}
       {error && <div className="px-4 pb-4 text-sm text-red-600">Failed to load POIs.</div>}
 
-      <ul className="divide-y">
+      <div className="space-y-3 px-3">
         {list.map(({ item, _latlng, _d }) => (
-          <li key={item.id} className="px-2">
+          <div key={item.id} className="bg-background border border-divider rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
             <button
-              onClick={() => focusAndOpen(item.id, _latlng)}
-              className="group w-full text-left px-3 py-3 my-1 rounded-lg cursor-pointer
-                         transition hover:bg-muted hover:shadow-sm hover:ring-1 hover:ring-border
-                         focus:bg-muted focus:outline-none"
+              onClick={() => focusAndOpen(item, _latlng)}
+              className="group w-full text-left p-4 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
             >
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-medium truncate group-hover:translate-x-px transition">
-                  {item.title ?? item.name ?? `POI #${item.id}`}
-                </span>
-                {_d != null && <span className="text-xs text-muted-foreground shrink-0">{fmt(_d)}</span>}
-              </div>
-              {item.description && (
-                <div className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                  {item.description}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-foreground text-sm group-hover:text-primary transition-colors truncate">
+                    {item.title ?? item.name ?? `POI #${item.id}`}
+                  </h3>
+                  {item.description && (
+                    <p className="text-xs text-foreground/70 mt-1 line-clamp-2 leading-relaxed">
+                      {item.description}
+                    </p>
+                  )}
                 </div>
-              )}
+                {_d != null && (
+                  <div className="flex flex-col items-end shrink-0">
+                    <span className="text-xs text-foreground/60 font-medium">{fmt(_d)}</span>
+                    <div className="w-2 h-2 bg-green-500 rounded-full mt-1"></div>
+                  </div>
+                )}
+              </div>
             </button>
-          </li>
+          </div>
         ))}
         {!loading && !list.length && (
-          <li className="px-4 py-3 text-sm text-muted-foreground">No POIs found.</li>
+          <div className="text-center py-8">
+            <div className="text-4xl mb-2">📍</div>
+            <p className="text-sm text-muted-foreground">No POIs found nearby</p>
+          </div>
         )}
-      </ul>
+      </div>
     </aside>
   );
 }

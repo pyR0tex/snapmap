@@ -16,6 +16,7 @@ type CreatePostModalProps = {
   onPostCreated: () => void;
   onCreateNewPOI: () => void;
   selectedPOIId?: string;
+  lockPOISelection?: boolean;
 };
 
 export const CreatePostModal = ({
@@ -24,6 +25,7 @@ export const CreatePostModal = ({
   onPostCreated,
   onCreateNewPOI,
   selectedPOIId,
+  lockPOISelection = false,
 }: CreatePostModalProps) => {
   const [formData, setFormData] = useState<PostFormData>({
     photos: [],
@@ -35,8 +37,6 @@ export const CreatePostModal = ({
   const { user } = useAuth();
   const { pois, loading: poisLoading } = usePOIs();
   const { createPost } = usePosts();
-
-  if (!user) return null;
 
   // Set selected POI when coming from POI creation flow
   useEffect(() => {
@@ -89,6 +89,8 @@ export const CreatePostModal = ({
   };
 
   const handlePOISelect = (key: React.Key | null) => {
+    if (lockPOISelection) return; // Don't allow changes when locked
+    
     const value = String(key);
     if (value === 'create_new') {
       onCreateNewPOI();
@@ -97,12 +99,19 @@ export const CreatePostModal = ({
     }
   };
 
+  // Get the selected POI title for display when locked
+  const selectedPOITitle = selectedPOIId ? 
+    pois.find(poi => poi.id.toString() === selectedPOIId)?.title || `POI #${selectedPOIId}` 
+    : '';
+
   const handleSubmit = async () => {
     if (!user) return;
 
     setError(null);
 
-    if (!formData.selectedPOI || formData.selectedPOI === 'create_new') {
+    const poiIdToUse = lockPOISelection && selectedPOIId ? selectedPOIId : formData.selectedPOI;
+    
+    if (!poiIdToUse || poiIdToUse === 'create_new') {
       setError('Please select a location');
       return;
     }
@@ -118,7 +127,7 @@ export const CreatePostModal = ({
       const { error } = await createPost(
         {
           description: formData.description || '',
-          poi_id: parseInt(formData.selectedPOI),
+          poi_id: parseInt(poiIdToUse),
           photos: formData.photos,
         },
         user.id,
@@ -137,6 +146,9 @@ export const CreatePostModal = ({
       setIsCreating(false);
     }
   };
+
+  // Don't render the modal if user is not authenticated
+  if (!user) return null;
 
   return (
     <Modal isOpen={isOpen} onOpenChange={handleClose} placement="center" size="2xl">
@@ -193,27 +205,37 @@ export const CreatePostModal = ({
 
                 {/* POI Selection */}
                 <div>
-                  <Autocomplete
-                    label="Choose Location"
-                    placeholder={
-                      poisLoading ? 'Loading places...' : 'Type to search for a place...'
-                    }
-                    selectedKey={formData.selectedPOI}
-                    onSelectionChange={handlePOISelect}
-                    variant="bordered"
-                    isLoading={poisLoading}
-                    allowsCustomValue
-                    menuTrigger="focus"
-                  >
-                    <>
-                      <AutocompleteItem key="create_new" textValue="+ Create New Place">
-                        + Create New Place
-                      </AutocompleteItem>
-                      {pois.map((poi) => (
-                        <AutocompleteItem key={poi.id.toString()}>{poi.title}</AutocompleteItem>
-                      ))}
-                    </>
-                  </Autocomplete>
+                  {lockPOISelection && selectedPOIId ? (
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-foreground">Location</label>
+                      <div className="flex items-center gap-2 p-3 border border-divider rounded-lg bg-content2">
+                        <span className="text-foreground">{selectedPOITitle}</span>
+                        <span className="text-xs text-foreground/60 ml-auto">(locked)</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <Autocomplete
+                      label="Choose Location"
+                      placeholder={
+                        poisLoading ? 'Loading places...' : 'Type to search for a place...'
+                      }
+                      selectedKey={formData.selectedPOI}
+                      onSelectionChange={handlePOISelect}
+                      variant="bordered"
+                      isLoading={poisLoading}
+                      allowsCustomValue
+                      menuTrigger="focus"
+                    >
+                      <>
+                        <AutocompleteItem key="create_new" textValue="+ Create New Place">
+                          + Create New Place
+                        </AutocompleteItem>
+                        {pois.map((poi) => (
+                          <AutocompleteItem key={poi.id.toString()}>{poi.title}</AutocompleteItem>
+                        ))}
+                      </>
+                    </Autocomplete>
+                  )}
                 </div>
 
                 {/* Description */}
