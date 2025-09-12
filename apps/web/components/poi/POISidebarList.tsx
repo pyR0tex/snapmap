@@ -14,7 +14,9 @@ const haversine = (a: LatLng, b: LatLng) => {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h)); // meters
 };
-const fmt = (m?: number) => (m == null ? '' : m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
+// meters -> miles (1 mi = 1609.344 m)
+const fmt = (m?: number) => (m == null ? '' : `${(m / 1609.344).toFixed(1)} mi`);
+
 
 export type POI = {
   id: string | number;
