@@ -11,6 +11,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@googlemaps/js-api-loader": "^1.16.10",
     "@heroui/autocomplete": "^2.3.27",
     "@heroui/avatar": "^2.2.21",
     "@heroui/button": "^2.2.24",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.12",
+    "@types/google.maps": "^3.58.1",
     "@types/node": "^22.15.3",
     "@types/react": "19.1.0",
     "@types/react-dom": "19.1.1",
@@ -37,5 +39,13 @@
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.12",
     "typescript": "5.9.2"
+  },
+  "lint-staged": {
+    "apps/web/**/*.{ts,tsx,js,jsx}": [
+      "eslint --config apps/web/eslint.config.js --fix --max-warnings 0",
+      "prettier --write"
+    ],
+    "**/*.{json,css,md}": "prettier --write",
+    "package.json": "prettier --write"
   }
 }

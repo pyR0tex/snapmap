@@ -1,36 +1,92 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { SidebarHeader } from './SidebarHeader';
-import { TestComponent } from '../TestComponent';
 import { ProfileDrawer } from '../profile/ProfileDrawer';
+import { POISidebarList } from '../poi/POISidebarList';
 import { TestPOIs } from '../TestPOIs';
+import { POIResults } from '../POIResults';
+import { usePOIs } from '../../hooks/usePOIs';
 
 export const Sidebar = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearchActive, setIsSearchActive] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [clearSearchFn, setClearSearchFn] = useState<(() => void) | null>(null);
+
+  const { loading, error, searchPOIsByTitle, refetch } = usePOIs();
+
+  const handleSearch = async (term: string) => {
+    setSearchTerm(term);
+    setIsSearchActive(true);
+
+    const result = await searchPOIsByTitle(term);
+    if (!result.error) {
+      setSearchResults(result.data);
+    }
+  };
+
+  const handleClearResults = useCallback(() => {
+    setIsSearchActive(false);
+    setSearchResults([]);
+    setSearchTerm('');
+    clearSearchFn?.(); // Clear the search input
+    refetch(); // Reload all POIs
+  }, [clearSearchFn, refetch]);
+
+  const handleSetClearFunction = useCallback((clearFn: () => void) => {
+    setClearSearchFn(() => clearFn);
+  }, []);
+
+  // Open the auth/profile drawer when the map prompt requests sign-in
+  useEffect(() => {
+    const onOpen = () => setIsProfileOpen(true);
+    window.addEventListener('open-profile-drawer', onOpen as EventListener);
+    return () => window.removeEventListener('open-profile-drawer', onOpen as EventListener);
+  }, []);
 
   return (
     <>
-      <div className="w-[28rem] bg-background text-foreground h-full overflow-hidden flex flex-col rounded-l-xl">
+      <div className="w-[28rem] bg-background text-foreground h-screen overflow-hidden flex flex-col rounded-l-xl">
         {/* Header */}
-        <SidebarHeader onProfileClick={() => setIsProfileOpen(true)} />
+        <SidebarHeader
+          onProfileClick={() => setIsProfileOpen(true)}
+          onSearch={handleSearch}
+          onClearSearch={handleSetClearFunction}
+        />
 
-        {/* Points List Header */}
-        <div className="px-4 py-6 border-b border-divider">
-          <h2 className="text-lg font-semibold">Points of Interest</h2>
-        </div>
+        {/* Content */}
+        <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+          {isSearchActive ? (
+            /* Search Results */
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <POIResults
+                pois={searchResults}
+                loading={loading}
+                error={error}
+                searchTerm={searchTerm}
+                onClearResults={handleClearResults}
+              />
+            </div>
+          ) : (
+            <>
+              {/* Points List Header */}
+              <div className="px-4 py-6 border-b border-divider">
+                <h2 className="text-lg font-semibold">Points of Interest</h2>
+              </div>
 
-        {/* Points List Content */}
-        <div className="flex-1 overflow-y-auto">
-          {/* Testing supabase connection */}
-          <TestComponent />
+              {/* Points List Content */}
+              <div className="flex-1 overflow-y-auto">
+                <POISidebarList limit={12} />
+              </div>
+            </>
+          )}
         </div>
-        {/* POI Testing Component TODO: REMOVE AFTER TESTING */}
-        <TestPOIs />
       </div>
 
       {/* Profile Drawer */}
-      {<ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />}
+      <ProfileDrawer isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
     </>
   );
 };
