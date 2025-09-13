@@ -9,6 +9,8 @@ import { useMapIdlePOIFetch } from '@/hooks/useMapIdlePOIFetch';
 import { useClickToCreatePOI } from '@/hooks/useClickToCreatePOI';
 import { POIPopup } from './POIPopup';
 import { CreatePostModal } from '../profile/CreatePostModal';
+import { CreatePOIAtMarkerModal } from './CreatePOIAtMarkerModal';
+import { CreatePOIFormModal } from './CreatePOIFormModal';
 import AuthForms from '../auth/AuthForms';
 import { Modal, ModalContent } from '@heroui/modal';
 
@@ -31,8 +33,8 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   // Google Maps integration
   const map = useGoogleMap(
     mapDivRef,
-    userCenter ?? { lat: 33.8121, lng: -117.9190 },
-    userCenter ? 14 : 12
+    userCenter ?? { lat: 33.8121, lng: -117.919 },
+    userCenter ? 14 : 12,
   );
 
   const { pois, getPOIsByDistance } = usePOIs();
@@ -59,7 +61,7 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
     pois.forEach((poi) => {
       // Extract coordinates from the POI
       let lat: number, lng: number;
-      
+
       if (typeof poi.lat === 'number' && typeof poi.lng === 'number') {
         lat = poi.lat;
         lng = poi.lng;
@@ -86,18 +88,18 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
         </svg>
       `;
       markerContent.title = poi.title || `POI #${poi.id}`;
-      
+
       // Add click listener to open POIPopup
       markerContent.addEventListener('click', (e) => {
         e.stopPropagation();
-        
+
         // Close Create POI modal if it's open
         createPOIControls?.closePOIModal();
-        
+
         setSelectedPOI(poi);
         setIsPopupOpen(true);
       });
-      
+
       // Create marker with AdvancedMarkerElement
       const marker = new google.maps.marker.AdvancedMarkerElement({
         position: { lat, lng },
@@ -111,7 +113,7 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
 
     // Cleanup function to remove markers and listeners when component unmounts or pois change
     return () => {
-      markers.forEach(marker => marker.map = null);
+      markers.forEach((marker) => (marker.map = null));
       google.maps.event.removeListener(mapClickListener);
     };
   }, [map, pois, isPopupOpen]);
@@ -120,8 +122,6 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   const createPOIControls = useClickToCreatePOI(map, async (pos) => {
     await getPOIsByDistance({ coordinates: pos, radiusMeters: 1500 });
   });
-
-
 
   const handleClosePopup = () => {
     setIsPopupOpen(false);
@@ -146,9 +146,9 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
     // Close the create post modal
     setIsCreatePostModalOpen(false);
     setSelectedPOIForPost(null);
-    
+
     // Trigger a refresh of the POI popup data
-    setPOIRefreshTrigger(prev => prev + 1);
+    setPOIRefreshTrigger((prev) => prev + 1);
   };
 
   const handleCreateNewPOI = () => {
@@ -166,7 +166,7 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
   // Listen for POI focus events from sidebar
   useEffect(() => {
     if (!map) return;
-    
+
     const onFocusPOI = (e: Event) => {
       const { lat, lng } = (e as CustomEvent<{ lat: number; lng: number }>).detail;
       map.panTo({ lat, lng });
@@ -181,7 +181,7 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
 
     window.addEventListener('focus-poi', onFocusPOI as EventListener);
     window.addEventListener('open-poi-modal', onOpenPOIModal as EventListener);
-    
+
     return () => {
       window.removeEventListener('focus-poi', onFocusPOI as EventListener);
       window.removeEventListener('open-poi-modal', onOpenPOIModal as EventListener);
@@ -202,7 +202,6 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
     <div className="relative w-full h-full">
       {/* Google Maps container */}
       <div ref={mapDivRef} className="w-full h-full" />
-
 
       {/* Recenter button (~1 inch from bottom-right) */}
       <div className="absolute bottom-4 right-[1in] z-10">
@@ -238,15 +237,15 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
       />
 
       {/* Auth Modal */}
-      <Modal 
-        isOpen={isAuthModalOpen} 
+      <Modal
+        isOpen={isAuthModalOpen}
         onOpenChange={setIsAuthModalOpen}
         placement="center"
         size="lg"
         classNames={{
-          body: "p-0",
-          base: "bg-transparent shadow-none",
-          backdrop: "bg-black/50"
+          body: 'p-0',
+          base: 'bg-transparent shadow-none',
+          backdrop: 'bg-black/50',
         }}
       >
         <ModalContent>
@@ -255,6 +254,24 @@ export const MapView = ({ userCenter, onRecenter }: MapViewProps) => {
           </div>
         </ModalContent>
       </Modal>
+
+      {/* POI Creation Prompt Modal */}
+      <CreatePOIAtMarkerModal
+        isOpen={createPOIControls.isPromptOpen}
+        onClose={createPOIControls.handlePromptClose}
+        onCreatePOI={createPOIControls.handleCreatePOI}
+        onSignIn={createPOIControls.handleSignIn}
+        coordinates={createPOIControls.selectedCoords}
+        isAuthenticated={createPOIControls.isAuthenticated}
+      />
+
+      {/* POI Creation Form Modal */}
+      <CreatePOIFormModal
+        isOpen={createPOIControls.isCreateFormOpen}
+        onClose={createPOIControls.handleCreateFormClose}
+        onSubmit={createPOIControls.createPOI}
+        coordinates={createPOIControls.selectedCoords}
+      />
     </div>
   );
 };

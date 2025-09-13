@@ -3,10 +3,12 @@
 import { useState, useEffect } from 'react';
 import { Card, CardBody } from '@heroui/card';
 import { Button } from '@heroui/button';
+import { Chip } from '@heroui/chip';
 import { MapPin, Camera } from 'lucide-react';
 import { UserAvatar } from '../common/UserAvatar';
 import { ImageViewer } from '../common/ImageViewer';
 import { useAuth } from '../../hooks/useAuth';
+import { useCategories } from '../../hooks/useCategories';
 import { getPostsByPoiId } from '../../lib/api/posts';
 import type { PostWithPhotos } from '../../types';
 import type { POI } from '../../hooks/usePOIs';
@@ -29,6 +31,7 @@ export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocatio
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [currentPostPhotos, setCurrentPostPhotos] = useState<{ id?: string | number; url: string }[]>([]);
   const { user } = useAuth();
+  const { categories } = useCategories();
 
   useEffect(() => {
     if (poi && isOpen) {
@@ -139,6 +142,22 @@ export const POIPopup = ({ poi, isOpen, onClose, onCreatePost, onCenterToLocatio
               {poi.description && (
                 <p className="text-sm text-foreground/70 mt-1">{poi.description}</p>
               )}
+              {/* Category chip */}
+              {(() => {
+                const category = categories.find(cat => cat.id === poi.category_id);
+                return category ? (
+                  <div className="mt-2">
+                    <Chip
+                      size="sm"
+                      variant="flat"
+                      color="primary"
+                      className="text-xs"
+                    >
+                      {category.name}
+                    </Chip>
+                  </div>
+                ) : null;
+              })()}
             </div>
             <div className="flex items-center gap-2 ml-4">
               {/* Center to Location Button */}

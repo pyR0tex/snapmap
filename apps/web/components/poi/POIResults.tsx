@@ -1,6 +1,6 @@
 'use client';
 
-import { POI } from '../hooks/usePOIs';
+import { POI } from '../../hooks/usePOIs';
 import { MapPin } from 'lucide-react';
 
 interface POIResultsProps {
