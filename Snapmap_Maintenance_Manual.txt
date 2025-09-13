@@ -1,0 +1,487 @@
+SNAPMAP PROJECT
+Maintenance Manual
+September 2025
+Version 1.1
+
+CEO: TBD    Prepared By: @Lreya, @maymememaung, @pyR0tex
+
+===============================================================================
+TABLE OF CONTENTS
+===============================================================================
+
+1. File Structures
+2. Instructions
+3. Good Implementation 
+4. Needs Improvements
+5. Overall Recommendations
+
+===============================================================================
+1. FILE STRUCTURES
+===============================================================================
+
+The Snapmap project is a Next.js-based web application with a monorepo structure using Turbo and npm workspaces. The project is organized as follows:
+
+PROJECT ROOT STRUCTURE:
+- apps/: Contains the main applications
+  - web/: Next.js web application
+- node_modules/: NPM dependencies
+- package.json: Root package configuration and workspace setup
+- turbo.json: Turborepo configuration
+- supabase-functions.sql: Database functions and procedures
+- README.md: Project documentation
+
+KEY ROOT FILES:
+
+package.json
+The root package.json defines the monorepo workspace structure and common scripts:
+- "dev": Runs all apps in development mode using Turbo
+- "build": Builds all apps for production
+- "lint": Runs linting across all apps
+- "format": Formats code using Prettier
+- "check-types": TypeScript type checking
+
+turbo.json
+Configuration file for Turborepo that manages the monorepo build system, defining task dependencies and caching strategies.
+
+supabase-functions.sql
+Contains PostgreSQL functions for the Supabase backend:
+- nearby_pois(): Finds Points of Interest within a specified distance using PostGIS
+- get_pois_with_coords(): Retrieves POIs with extracted latitude/longitude coordinates
+- search_pois_by_title(): Searches POIs by title with optional category filtering
+
+WEB APPLICATION STRUCTURE (apps/web/):
+
+package.json
+Defines the Next.js web application dependencies including:
+- Next.js 15.4.2 with React 19.1.1
+- HeroUI component library for UI components
+- Supabase client for backend connectivity
+- Framer Motion for animations
+- Tailwind CSS for styling
+- Google Maps JavaScript API Loader for map integration
+- TypeScript support with Google Maps type definitions
+
+Key dependency additions in latest version:
+- @googlemaps/js-api-loader: ^1.16.10 - Google Maps API integration
+- @types/google.maps: ^3.58.1 - TypeScript definitions for Google Maps
+
+CORE APPLICATION FILES:
+
+app/page.tsx
+The main entry point that renders the HomePage component. This serves as the root route for the Next.js application.
+
+app/layout.tsx
+Root layout component that wraps all pages, likely containing global providers and styling.
+
+components/HomePage.tsx
+Main application interface (Updated - Version 1.1):
+- Now includes 'use client' directive for client-side rendering
+- Integrates user authentication with useAuth hook
+- Implements location services with useUserLocation hook
+- Provides automatic user centering when signed in
+- Includes error handling for location permission denied states
+- Shows user-friendly error messages with retry functionality
+- MapView component receives userCenter coordinates and onRecenter callback
+- Sidebar component for navigation and controls
+Uses a flex layout with the map taking full remaining space and sidebar on the right.
+
+COMPONENT ARCHITECTURE:
+
+Authentication Components (components/auth/):
+- AuthForms.tsx: Main authentication form wrapper
+- LoginForm.tsx: User login functionality
+- SignupForm.tsx: New user registration
+
+Profile Components (components/profile/):
+- ProfileDrawer.tsx: User profile display drawer
+- ProfilePage.tsx: Full profile page view
+- UpdateProfilePictureModal.tsx: Profile picture upload modal
+- CreatePOIModal.tsx: Modal for creating new Points of Interest
+- CreatePostModal.tsx: Modal for creating new posts
+- PostUpload.tsx: Post creation and upload functionality
+
+Map Components (components/map/):
+- MapView.tsx: Interactive map interface displaying POIs and user locations
+  - Now receives userCenter prop for automatic user positioning
+  - Includes onRecenter callback for location re-centering functionality
+
+Layout Components (components/layout/):
+- Sidebar.tsx: Main navigation sidebar
+- SidebarHeader.tsx: Sidebar header with navigation elements
+
+Search and POI Components:
+- POIResults.tsx: Displays search results for Points of Interest
+- TestPOIs.tsx: Component for testing POI functionality
+- TestComponent.tsx: General testing component
+
+Provider Components (components/providers/):
+- Providers.tsx: React context providers for global state management
+
+BACKEND INTEGRATION:
+
+lib/supabase.ts
+Initializes the Supabase client using environment variables:
+- NEXT_PUBLIC_SUPABASE_URL
+- NEXT_PUBLIC_SUPABASE_ANON_KEY
+Provides the main interface for database operations.
+
+lib/api/:
+- auth.ts: Authentication API functions
+- photos.ts: Photo/image handling API functions  
+- restaurants.ts: Restaurant/POI data API functions
+
+hooks/ (Complete Hook Library):
+- useAuth.tsx: Authentication state management hook
+- useRestaurants.tsx: Restaurant/POI data fetching hook  
+- useUserLocation.ts: User geolocation hook with permission handling
+  - Provides automatic location tracking
+  - Handles location permission states
+  - Includes error handling and high-accuracy options
+  - Auto-activation based on user authentication status
+- usePOIs.tsx: Comprehensive POI (Points of Interest) management hook
+  - Context provider for POI state management
+  - CRUD operations (create, read, update, delete POIs)
+  - Distance-based POI filtering using PostGIS
+  - POI search by title functionality
+  - Real-time POI state synchronization
+- useCategories.tsx: Category management hook
+  - Context provider for POI categories
+  - Fetches and manages category data
+  - Error handling and loading states
+- useGoogleMap.ts: Google Maps integration hook
+  - Initializes Google Maps instances
+  - Manages map configuration and options
+  - Handles async Google Maps API loading
+- useClickToCreatePOI.ts: Interactive POI creation hook
+  - Handles map click events for POI creation
+  - Manages temporary markers during POI creation
+  - Provides styled InfoWindows with creation forms
+  - Includes authentication flow for POI creation
+  - Handles keyboard shortcuts (Esc to cancel, Cmd/Ctrl+Enter to save)
+  - Integrates with profile drawer for sign-in prompts
+- usePOIMarkers.ts: Map marker management hook
+  - Manages POI markers with Google Maps integration
+  - Creates green dot markers for all POIs
+  - Handles marker click events with styled InfoWindows
+  - Provides marker positioning and centering functionality
+  - Syncs markers with POI data changes
+  - Supports programmatic marker opening via custom events
+- useMapIdlePOIFetch.ts: Optimized POI fetching hook
+  - Fetches POIs when map becomes idle
+  - Prevents excessive API calls during map movement
+- useUserMarker.ts: User location marker management
+  - Displays user position on the map
+  - Updates user marker based on location changes
+- usePosts.tsx: Post/content management hook
+  - Handles user-generated content and posts
+  - Manages post lifecycle and state
+
+types/database.types.ts
+TypeScript type definitions for database schema, ensuring type safety across the application.
+
+CONFIGURATION FILES:
+
+next.config.js
+Next.js configuration including build settings and optimizations.
+
+tailwind.config.ts
+Tailwind CSS configuration with custom themes and HeroUI integration.
+
+postcss.config.js
+PostCSS configuration for CSS processing.
+
+eslint.config.js
+ESLint configuration for code linting and quality assurance.
+
+tsconfig.json
+TypeScript configuration with Next.js optimizations.
+
+package.json (Updated - Web App)
+Now includes enhanced lint-staged configuration:
+- Specific ESLint configuration path for web app
+- Prettier formatting for multiple file types
+- Package.json formatting included in lint-staged
+
+===============================================================================
+2. INSTRUCTIONS
+===============================================================================
+
+The Snapmap application can be run using the following methods:
+
+SYSTEM REQUIREMENTS:
+- Node.js >= 18
+- npm 10.9.2 or compatible
+- Modern web browser (Chrome, Firefox, Safari, Edge)
+- Internet connection for Supabase backend
+- Google Maps API key for map functionality
+
+METHOD 1: Development Environment Setup (Recommended for development)
+
+1. Clone the repository and navigate to the project directory
+2. Install dependencies:
+   npm i
+
+3. Environment Configuration:
+   - Copy .env.local.example to .env.local
+   - Fill in the required environment variables:
+     * NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+     * NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+     * NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_api_key
+
+4. Database Setup:
+   - Ensure Supabase project is configured with PostGIS extension
+   - Run the SQL functions from supabase-functions.sql in your Supabase SQL editor
+
+5. Start the development server:
+   npm run dev
+
+6. Access the application at http://localhost:3000
+
+METHOD 2: Production Deployment
+
+The application is deployed using Coolify on Hetzner VPS:
+- Production dashboard: https://coolify.lreyaslab.com/
+- Automatic deployments from main branch
+- Environment variables configured in Coolify
+
+1. Build the application:
+   npm run build
+
+2. Start production server:
+   npm start
+
+METHOD 3: Development with Type Checking
+
+For development with continuous type checking:
+
+1. Run type checking:
+   npm run check-types
+
+2. Run linting:
+   npm run lint
+
+3. Format code:
+   npm run format
+
+COMMON DEVELOPMENT TASKS:
+
+Adding New Components:
+1. Create component file in appropriate directory under components/
+2. Follow existing patterns using HeroUI components
+3. Import and use hooks from hooks/ directory for data fetching
+4. Ensure TypeScript types are properly defined
+5. Use 'use client' directive for components requiring browser APIs
+
+Database Operations:
+1. Use the supabase client from lib/supabase.ts
+2. Leverage existing API functions in lib/api/
+3. Add new functions to supabase-functions.sql for complex queries
+4. Test queries using the Supabase dashboard SQL editor
+
+Location Services:
+1. Use the useUserLocation hook for location functionality
+2. Handle permission states appropriately in UI
+3. Provide fallback experiences for users who deny location access
+4. Ensure Google Maps API key is configured in environment variables
+
+Styling:
+1. Use Tailwind CSS classes for styling
+2. Leverage HeroUI component variants
+3. Follow the existing color scheme and layout patterns
+
+===============================================================================
+3. GOOD IMPLEMENTATION
+===============================================================================
+
+Positive implementations of the Snapmap application:
+
+ARCHITECTURE:
+• Modern Next.js 15 with React 19 provides excellent performance and developer experience
+• Monorepo structure using Turborepo enables efficient development and builds
+• TypeScript implementation ensures type safety and better code quality
+• Component-based architecture promotes reusability and maintainability
+• Client-side rendering where needed with proper 'use client' directives
+
+BACKEND INTEGRATION:
+• Supabase provides robust backend-as-a-service with real-time capabilities
+• PostGIS integration enables sophisticated geospatial queries for location-based features
+• SQL functions for nearby POI search and filtering are well-optimized
+• Authentication system is properly integrated with Supabase Auth
+
+LOCATION SERVICES (NEW):
+• Custom useUserLocation hook provides clean location state management
+• Proper handling of browser geolocation API permissions
+• Automatic location activation based on user authentication
+• User-friendly error messages and retry functionality
+• High-accuracy location options available
+
+MAP INTEGRATION:
+• Google Maps JavaScript API integration with proper TypeScript support
+• Automatic user centering functionality
+• Clean separation between map controls and location services
+
+UI/UX DESIGN:
+• HeroUI component library provides consistent and modern UI components
+• Responsive layout with flexible map view and sidebar design
+• Framer Motion integration enables smooth animations and transitions
+• Clean separation between map interface and navigation elements
+• Contextual error messages with actionable retry options
+
+CODE QUALITY:
+• Enhanced ESLint configuration with specific web app settings
+• Prettier integration maintains consistent code formatting across multiple file types
+• Husky git hooks prevent bad commits from entering the repository
+• Lint-staged runs quality checks only on changed files for efficiency
+• Proper TypeScript definitions for external APIs (Google Maps)
+
+DEVELOPMENT EXPERIENCE:
+• Hot reloading with Next.js development server speeds up development
+• Turbo caching reduces build times in monorepo setup
+• Clear component organization makes codebase easy to navigate
+• Comprehensive TypeScript types improve development experience
+• Automatic location services reduce manual user configuration
+
+===============================================================================
+4. NEEDS IMPROVEMENTS
+===============================================================================
+
+Areas requiring attention in the current implementation:
+
+TESTING:
+• No visible test suite or testing framework implementation
+• TestComponent.tsx and TestPOIs.tsx suggest manual testing approach
+• Need for automated unit tests, integration tests, and end-to-end testing
+• Missing test coverage reporting and continuous integration testing
+• Location services and Google Maps integration need specific testing strategies
+
+DOCUMENTATION:
+• Limited inline code documentation and component prop descriptions
+• Need for API documentation and component usage examples
+• Missing deployment guides and environment setup documentation
+• Lack of troubleshooting guides for common development issues
+• Google Maps API setup and configuration documentation needed
+
+ERROR HANDLING:
+• Need for comprehensive error boundaries and error state management
+• Missing validation for user inputs and API responses
+• Insufficient error logging and monitoring setup
+• Need for graceful degradation when backend services are unavailable
+• Location services error handling could be more comprehensive
+
+PERFORMANCE:
+• No visible image optimization or lazy loading implementation
+• Missing service worker for offline functionality
+• Need for bundle size analysis and optimization
+• Map component may benefit from virtualization for large datasets
+• Google Maps API loading optimization opportunities
+
+SECURITY:
+• Environment variables should be validated and sanitized
+• Need for rate limiting and API abuse prevention
+• Missing Content Security Policy (CSP) headers
+• User input validation needs strengthening
+• Google Maps API key security considerations
+
+ACCESSIBILITY:
+• Missing ARIA labels and accessibility attributes
+• No keyboard navigation support visible for map interface
+• Need for screen reader compatibility
+• Color contrast and focus management improvements needed
+• Location permission requests need accessible alternatives
+
+LOCATION SERVICES:
+• Need for location caching to reduce API calls
+• Missing offline location functionality
+• No location history or preferences management
+• Location accuracy options could be more configurable
+
+===============================================================================
+5. OVERALL RECOMMENDATIONS
+===============================================================================
+
+For future development teams working on the Snapmap application, we recommend:
+
+HIGH PRIORITY:
+
+• Implement comprehensive testing strategy:
+  - Add Jest and React Testing Library for unit/integration tests
+  - Implement Playwright or Cypress for end-to-end testing
+  - Add specific tests for Google Maps integration and location services
+  - Set up GitHub Actions for continuous integration and testing
+  - Add test coverage reporting and maintain >80% coverage
+
+• Enhance error handling and monitoring:
+  - Implement Sentry or similar service for error tracking
+  - Add comprehensive error boundaries throughout the application
+  - Create user-friendly error states and fallback UI components
+  - Implement API response validation and error states
+  - Add location services specific error handling and recovery
+
+• Improve accessibility compliance:
+  - Conduct accessibility audit using tools like axe-core
+  - Add proper ARIA labels and semantic HTML elements
+  - Implement keyboard navigation support for map interface
+  - Ensure WCAG 2.1 AA compliance
+  - Create accessible alternatives for location-based features
+
+MEDIUM PRIORITY:
+
+• Performance optimization:
+  - Implement Next.js Image component for optimized image loading
+  - Add service worker for offline functionality
+  - Analyze and optimize bundle size using webpack-bundle-analyzer
+  - Implement lazy loading for map markers and components
+  - Optimize Google Maps API loading and reduce bundle size impact
+
+• Enhanced documentation:
+  - Create comprehensive API documentation using tools like Storybook
+  - Add JSDoc comments to all components and functions
+  - Document Google Maps API setup and configuration
+  - Create deployment and environment setup guides
+  - Document component props and usage patterns
+
+• Security enhancements:
+  - Implement Content Security Policy headers
+  - Add input validation and sanitization middleware
+  - Set up rate limiting for API endpoints
+  - Secure Google Maps API key usage and implement domain restrictions
+  - Regular security dependency updates
+
+• Location Services Enhancement:
+  - Implement location caching and offline capabilities
+  - Add location preferences management
+  - Create location history features
+  - Implement location-based notifications
+
+LOW PRIORITY:
+
+• User experience improvements:
+  - Add search functionality with autocomplete
+  - Implement advanced filtering and sorting options
+  - Create user preferences and settings management
+  - Add social features like following users and sharing POIs
+  - Enhanced map controls and customization options
+
+• Developer experience:
+  - Add Storybook for component development and testing
+  - Implement automatic dependency updates with Renovate
+  - Create development environment Docker setup
+  - Add performance monitoring and analytics
+  - Create Google Maps API development tools and utilities
+
+• Infrastructure:
+  - Set up staging environment for testing
+  - Implement database backup and recovery procedures
+  - Add monitoring and alerting for production issues
+  - Consider CDN implementation for static assets
+  - Implement map tile caching strategies
+
+TECHNICAL DEBT:
+• Remove or properly implement TestComponent.tsx and TestPOIs.tsx
+• Establish consistent naming conventions across the codebase
+• Refactor large components into smaller, more focused components
+• Implement proper state management solution if application grows complex
+• Regular dependency updates and security patches
+• Optimize Google Maps API usage and reduce redundant API calls
+
+The Snapmap project shows strong architectural foundations with modern technologies and good development practices. The recent additions of location services and Google Maps integration demonstrate solid technical implementation. Focus on testing, error handling, and accessibility will significantly improve the application's robustness and user experience.
