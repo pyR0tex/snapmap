@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { Input, Textarea } from '@heroui/input';
 import { Button } from '@heroui/button';
@@ -124,8 +124,9 @@ const SignupForm = ({ onBackToLogin }: SignupFormProps) => {
         />
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-foreground">Profile Photo (Optional)</label>
+          <label htmlFor="profile-photo" className="text-sm font-medium text-foreground">Profile Photo (Optional)</label>
           <input
+            id="profile-photo"
             type="file"
             accept="image/*"
             onChange={handleFileChange}

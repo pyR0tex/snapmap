@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import { POI } from '../../hooks/usePOIs';
 import { MapPin } from 'lucide-react';
 

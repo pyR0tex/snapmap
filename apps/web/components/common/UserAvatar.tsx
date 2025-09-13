@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import { Avatar } from '@heroui/avatar';
 
 interface UserAvatarProps {
@@ -15,9 +16,10 @@ export const UserAvatar = ({
   size = 'sm',
   showName = true,
 }: UserAvatarProps) => {
-  const displayName = name || 'Unknown User';
+  const displayName = name?.trim() || 'Unknown User';
   const initials = displayName
     .split(' ')
+    .filter(word => word.length > 0)  // Filter out empty strings from multiple spaces
     .map((word) => word.charAt(0))
     .join('')
     .toUpperCase()
