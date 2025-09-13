@@ -2,6 +2,8 @@ import { Button } from '@heroui/button';
 import { Input } from '@heroui/input';
 import { Search, User } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { UserAvatar } from '../common/UserAvatar';
+import { useAuth } from '../../hooks/useAuth';
 
 interface SidebarHeaderProps {
   onProfileClick: () => void;
@@ -11,6 +13,7 @@ interface SidebarHeaderProps {
 
 export const SidebarHeader = ({ onProfileClick, onSearch, onClearSearch }: SidebarHeaderProps) => {
   const [searchValue, setSearchValue] = useState('');
+  const { user } = useAuth();
 
   // Pass the clear function to parent on mount
   useEffect(() => {
@@ -31,15 +34,29 @@ export const SidebarHeader = ({ onProfileClick, onSearch, onClearSearch }: Sideb
     <div className="p-4 border-b border-divider">
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-3xl font-bold">Snapmap</h1>
-        <Button
-          isIconOnly
-          variant="solid"
-          color="primary"
-          className="rounded-full"
-          onPress={onProfileClick}
-        >
-          <User className="w-5 h-5" />
-        </Button>
+        {user ? (
+          <div
+            onClick={onProfileClick}
+            className="cursor-pointer hover:opacity-80 transition-opacity"
+          >
+            <UserAvatar
+              name={user.profile.name}
+              profilePicture={user.profile.profile_picture}
+              size="sm"
+              showName={false}
+            />
+          </div>
+        ) : (
+          <Button
+            isIconOnly
+            variant="solid"
+            color="primary"
+            className="rounded-full"
+            onPress={onProfileClick}
+          >
+            <User className="w-5 h-5" />
+          </Button>
+        )}
       </div>
 
       {/* Search Bar */}

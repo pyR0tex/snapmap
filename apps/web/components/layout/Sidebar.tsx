@@ -4,8 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { SidebarHeader } from './SidebarHeader';
 import { ProfileDrawer } from '../profile/ProfileDrawer';
 import { POISidebarList } from '../poi/POISidebarList';
-import { TestPOIs } from '../TestPOIs';
-import { POIResults } from '../POIResults';
+import { POIResults } from '../poi/POIResults';
 import { usePOIs } from '../../hooks/usePOIs';
 
 export const Sidebar = () => {
