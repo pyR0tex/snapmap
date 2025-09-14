@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/modal';
 import { Button } from '@heroui/button';
 

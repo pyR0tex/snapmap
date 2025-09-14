@@ -1,8 +1,7 @@
 // ***this part is not reviewed yet -- to modify later with sign in sign out piece
 'use client';
 
-import type { ReactNode } from 'react';
-import { createContext, useContext, useEffect, useState } from 'react';
+import React, { type ReactNode, createContext, useContext, useEffect, useState } from 'react';
 import { getCurrentUser, signIn, signOut, signUp } from '../lib/api/auth';
 import type { UserWithProfile, SignInData, SignUpData } from '../types';
 
