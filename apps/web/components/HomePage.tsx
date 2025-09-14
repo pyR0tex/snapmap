@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 export const HomePage = () => {
   const { user } = useAuth();
   const { coords, permission, error, requestHighAccuracy: request } =
-    useUserLocation({ auto: !!user }); // auto recenter after sign-in
+    useUserLocation({ auto: true }); // auto recenter for all users
 
   return (
     <div className="h-screen flex flex-col">
