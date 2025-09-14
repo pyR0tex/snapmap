@@ -21,8 +21,14 @@ export function useMapIdlePOIFetch(
       // `geometry` module is loaded via importLibrary, so this is safe:
       const dist = google.maps.geometry.spherical.computeDistanceBetween(c, ne);
       const radiusMeters = Math.max(250, Math.min(50000, Math.round(dist)));
+      const coordinates = { lat: c.lat(), lng: c.lng() };
 
-      await fetcher({ coordinates: { lat: c.lat(), lng: c.lng() }, radiusMeters });
+      // Emit map bounds update for sidebar
+      window.dispatchEvent(new CustomEvent('map-bounds-update', { 
+        detail: { center: coordinates, radiusMeters } 
+      }));
+
+      await fetcher({ coordinates, radiusMeters });
     };
 
     const onIdle = () => {

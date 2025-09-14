@@ -36,6 +36,7 @@ interface POIsContextType {
   pois: POI[];
   loading: boolean;
   error: string | null;
+  hasInitialLoad: boolean;
   createPOI: (poi: POIInsertWithCoords) => Promise<{ data: POI[] | null; error: string | null }>;
   updatePOI: (
     id: number,
@@ -44,7 +45,7 @@ interface POIsContextType {
   deletePOI: (id: number) => Promise<{ error: string | null }>;
   getPOIs: (filters?: { category_id?: number }) => Promise<void>;
   getPOIsByDistance: (filters: Filters) => Promise<{ data: POI[]; error: string | null }>;
-  searchPOIsByTitle: (title: string) => Promise<{ data: POI[]; error: string | null }>;
+  searchPOIsByTitle: (title: string, categoryId?: number) => Promise<{ data: POI[]; error: string | null }>;
   refetch: () => Promise<void>;
 }
 
@@ -56,8 +57,9 @@ interface POIsProviderProps {
 
 export const POIsProvider = ({ children }: POIsProviderProps) => {
   const [pois, setPOIs] = useState<POI[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // Don't show loading initially
   const [error, setError] = useState<string | null>(null);
+  const [hasInitialLoad, setHasInitialLoad] = useState(false);
 
   const fetchPOIs = useCallback(async (filters?: { category_id?: number }) => {
     try {
@@ -71,6 +73,7 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
       if (error) throw error;
 
       setPOIs(data || []);
+      setHasInitialLoad(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch POIs');
     } finally {
@@ -127,11 +130,13 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
 
       if (!error) {
         setPOIs(data || []);
+        setHasInitialLoad(true);
         return { data: data || [], error: null };
       }
       if (error) throw error;
 
       setPOIs(data || []);
+      setHasInitialLoad(true);
       return { data: data || [], error: null };
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Failed to fetch POIs by distance';
@@ -203,18 +208,20 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
     }
   }, []);
 
-  const searchPOIsByTitle = useCallback(async (title: string) => {
+  const searchPOIsByTitle = useCallback(async (title: string, categoryId?: number) => {
     try {
       setLoading(true);
       setError(null);
 
       const { data, error } = await supabase.rpc('search_pois_by_title', {
         search_title: title,
+        category_filter: categoryId || null,
       });
 
       if (error) throw error;
 
       setPOIs(data || []);
+      setHasInitialLoad(true);
       return { data: data || [], error: null };
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Failed to search POIs by title';
@@ -225,14 +232,13 @@ export const POIsProvider = ({ children }: POIsProviderProps) => {
     }
   }, []);
 
-  useEffect(() => {
-    fetchPOIs();
-  }, [fetchPOIs]);
+  // Don't automatically fetch POIs on mount - let the map control loading
 
   const contextValue: POIsContextType = {
     pois,
     loading,
     error,
+    hasInitialLoad,
     createPOI,
     updatePOI,
     deletePOI,

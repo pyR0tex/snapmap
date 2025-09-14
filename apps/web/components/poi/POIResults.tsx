@@ -2,6 +2,35 @@
 
 import { POI } from '../../hooks/usePOIs';
 import { MapPin } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+
+type LatLng = { lat: number; lng: number };
+
+const toRad = (d: number) => (d * Math.PI) / 180;
+const haversine = (a: LatLng, b: LatLng) => {
+  const R = 6371e3;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat), lat2 = toRad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h)); // meters
+};
+const fmt = (m?: number) => (m == null ? '' : `${(m / 1609.344).toFixed(1)} mi`);
+
+function getLatLng(item: POI): LatLng | null {
+  if (typeof item?.lat === 'number' && typeof item?.lng === 'number') {
+    return { lat: item.lat, lng: item.lng };
+  }
+  const w: unknown = item?.coordinates;
+  if (typeof w === 'string') {
+    const m = /POINT\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/.exec(w);
+    if (m) {
+      const lng = Number(m[1]); const lat = Number(m[2]);
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+    }
+  }
+  return null;
+}
 
 interface POIResultsProps {
   pois: POI[];
@@ -18,22 +47,56 @@ export const POIResults = ({
   searchTerm,
   onClearResults,
 }: POIResultsProps) => {
+  const [userLoc, setUserLoc] = useState<LatLng | null>(null);
+
+  useEffect(() => {
+    if (!('geolocation' in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setUserLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => setUserLoc(null),
+      { enableHighAccuracy: true, maximumAge: 60_000, timeout: 10_000 }
+    );
+  }, []);
+
+  const list = useMemo(() => {
+    const base = pois ?? [];
+    const mapped = base.map((p) => {
+      const ll = getLatLng(p);
+      const d = userLoc && ll ? haversine(userLoc, ll) : undefined;
+      return { item: p, _latlng: ll, _d: d };
+    });
+    mapped.sort((a, b) => (a._d ?? Number.POSITIVE_INFINITY) - (b._d ?? Number.POSITIVE_INFINITY));
+    return mapped;
+  }, [pois, userLoc]);
+
+  const focusAndOpen = (poi: POI, ll: LatLng | null) => {
+    if (!ll) return;
+    window.dispatchEvent(new CustomEvent('focus-poi', { detail: ll }));
+    window.dispatchEvent(new CustomEvent('open-poi-modal', { detail: poi }));
+  };
   if (loading) {
     return (
-      <div className="p-4">
-        <div className="animate-pulse space-y-3">
-          <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-          <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+      <div className="flex flex-col h-full overflow-hidden">
+        <div className="flex-none px-4 py-6 border-b border-divider">
+          <h3 className="text-lg font-medium">
+            Search Results {searchTerm && `for "${searchTerm}"`}
+          </h3>
         </div>
+        <div className="px-4 pb-4 text-sm text-foreground/70">Loading search results…</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-4">
-        <div className="text-red-600 text-sm">
-          <p>Error searching POIs: {error}</p>
+      <div className="flex flex-col h-full overflow-hidden">
+        <div className="flex-none px-4 py-6 border-b border-divider">
+          <h3 className="text-lg font-medium">
+            Search Results {searchTerm && `for "${searchTerm}"`}
+          </h3>
+        </div>
+        <div className="px-4 pb-4 text-sm text-red-600">
+          Error searching POIs: {error}
         </div>
       </div>
     );
@@ -42,61 +105,57 @@ export const POIResults = ({
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Results Header */}
-      <div className="flex-none p-4 border-b border-divider">
+      <div className="flex-none px-4 py-6 border-b border-divider">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-medium">
             Search Results {searchTerm && `for "${searchTerm}"`}
           </h3>
-          <button onClick={onClearResults} className="text-sm text-blue-600 hover:text-blue-800">
+          <button onClick={onClearResults} className="text-sm text-primary hover:text-primary/80 transition-colors">
             Clear Results
           </button>
         </div>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-foreground/60 mt-1">
           {pois.length} {pois.length === 1 ? 'result' : 'results'} found
+          {userLoc && pois.length > 0 && ' • Sorted by distance'}
         </p>
       </div>
 
       {/* Results List */}
       <div className="flex-1 overflow-y-auto">
         {pois.length === 0 ? (
-          <div className="p-8 text-center">
-            <MapPin className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500 text-sm">
+          <div className="text-center py-8">
+            <div className="text-4xl mb-2">🔍</div>
+            <p className="text-sm text-muted-foreground">
               No points of interest found{searchTerm && ` matching "${searchTerm}"`}
             </p>
           </div>
         ) : (
-          <div className="space-y-2 p-4">
-            {pois.map((poi) => (
-              <div
-                key={poi.id}
-                className="p-3 bg-white border border-gray-200 rounded-lg hover:shadow-md transition-shadow"
-              >
-                <div className="space-y-2">
-                  <div>
-                    <h4 className="font-medium text-gray-900">{poi.title}</h4>
-                    {poi.description && (
-                      <p className="text-sm text-gray-600 mt-1 line-clamp-2">{poi.description}</p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs text-gray-500">
-                    <div className="flex items-center space-x-2">
-                      {(poi as any).lat && (poi as any).lng && (
-                        <span className="flex items-center">
-                          <MapPin className="w-3 h-3 mr-1" />
-                          {(poi as any).lat.toFixed(4)}, {(poi as any).lng.toFixed(4)}
-                        </span>
+          <div className="space-y-3 px-3 pt-4 pb-4">
+            {list.map(({ item, _latlng, _d }) => (
+              <div key={item.id} className="bg-background border border-divider rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
+                <button
+                  onClick={() => focusAndOpen(item, _latlng)}
+                  className="group w-full text-left p-4 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-xl"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-foreground text-sm group-hover:text-primary transition-colors truncate">
+                        {item.title}
+                      </h3>
+                      {item.description && (
+                        <p className="text-xs text-foreground/70 mt-1 line-clamp-2 leading-relaxed">
+                          {item.description}
+                        </p>
                       )}
                     </div>
-                    {/* TODO: REMOVE POI ID BEFORE PROD, FOR TESTING PURPOSES ONLY. */}
-                    <span>ID: {poi.id}</span>
+                    {_d != null && (
+                      <div className="flex flex-col items-end shrink-0">
+                        <span className="text-xs text-foreground/60 font-medium">{fmt(_d)}</span>
+                        <div className="w-2 h-2 bg-green-500 rounded-full mt-1"></div>
+                      </div>
+                    )}
                   </div>
-
-                  <div className="text-xs text-gray-400">
-                    {new Date(poi.created_at).toLocaleDateString()}
-                  </div>
-                </div>
+                </button>
               </div>
             ))}
           </div>
