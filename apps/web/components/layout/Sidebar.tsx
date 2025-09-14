@@ -7,32 +7,48 @@ import { POISidebarList } from '../poi/POISidebarList';
 import { POIResults } from '../poi/POIResults';
 import { usePOIs } from '../../hooks/usePOIs';
 
+type MapBounds = {
+  center: { lat: number; lng: number };
+  radiusMeters: number;
+};
+
 export const Sidebar = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearchActive, setIsSearchActive] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [clearSearchFn, setClearSearchFn] = useState<(() => void) | null>(null);
+  const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
 
-  const { loading, error, searchPOIsByTitle, refetch } = usePOIs();
+  const { loading, error, searchPOIsByTitle, refetch, getPOIsByDistance } = usePOIs();
 
-  const handleSearch = async (term: string) => {
+  const handleSearch = async (term: string, categoryId?: number) => {
     setSearchTerm(term);
     setIsSearchActive(true);
 
-    const result = await searchPOIsByTitle(term);
+    const result = await searchPOIsByTitle(term, categoryId);
     if (!result.error) {
       setSearchResults(result.data);
     }
   };
 
-  const handleClearResults = useCallback(() => {
+  const handleClearResults = useCallback(async () => {
     setIsSearchActive(false);
     setSearchResults([]);
     setSearchTerm('');
     clearSearchFn?.(); // Clear the search input
-    refetch(); // Reload all POIs
-  }, [clearSearchFn, refetch]);
+    
+    // If we have map bounds, fetch POIs within map boundaries
+    // Otherwise, fall back to fetching all POIs
+    if (mapBounds) {
+      await getPOIsByDistance({
+        coordinates: mapBounds.center,
+        radiusMeters: mapBounds.radiusMeters,
+      });
+    } else {
+      refetch();
+    }
+  }, [clearSearchFn, refetch, getPOIsByDistance, mapBounds]);
 
   const handleSetClearFunction = useCallback((clearFn: () => void) => {
     setClearSearchFn(() => clearFn);
@@ -43,6 +59,15 @@ export const Sidebar = () => {
     const onOpen = () => setIsProfileOpen(true);
     window.addEventListener('open-profile-drawer', onOpen as EventListener);
     return () => window.removeEventListener('open-profile-drawer', onOpen as EventListener);
+  }, []);
+
+  // Listen for map bounds updates
+  useEffect(() => {
+    const onMapBoundsUpdate = (event: CustomEvent<MapBounds>) => {
+      setMapBounds(event.detail);
+    };
+    window.addEventListener('map-bounds-update', onMapBoundsUpdate as EventListener);
+    return () => window.removeEventListener('map-bounds-update', onMapBoundsUpdate as EventListener);
   }, []);
 
   return (

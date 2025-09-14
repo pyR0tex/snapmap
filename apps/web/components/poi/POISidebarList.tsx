@@ -44,7 +44,7 @@ function getLatLng(item: POI): LatLng | null {
 }
 
 export function POISidebarList({ limit = 12 }: { limit?: number }) {
-  const { pois, loading, error } = usePOIs();
+  const { pois, loading, error, hasInitialLoad } = usePOIs();
   const [userLoc, setUserLoc] = useState<LatLng | null>(null);
 
   useEffect(() => {
@@ -81,8 +81,8 @@ export function POISidebarList({ limit = 12 }: { limit?: number }) {
         </p>
       </div>
 
-      {loading && <div className="px-4 pb-4 text-sm">Loading POIs…</div>}
-      {error && <div className="px-4 pb-4 text-sm text-red-600">Failed to load POIs.</div>}
+      {(loading || !hasInitialLoad) && <div className="px-4 pb-4 text-sm text-foreground/70">Loading POIs…</div>}
+      {error && hasInitialLoad && <div className="px-4 pb-4 text-sm text-red-600">Failed to load POIs.</div>}
 
       <div className="space-y-3 px-3">
         {list.map(({ item, _latlng, _d }) => (
@@ -112,7 +112,7 @@ export function POISidebarList({ limit = 12 }: { limit?: number }) {
             </button>
           </div>
         ))}
-        {!loading && !list.length && (
+        {!loading && hasInitialLoad && !list.length && (
           <div className="text-center py-8">
             <div className="text-4xl mb-2">📍</div>
             <p className="text-sm text-muted-foreground">No POIs found nearby</p>
